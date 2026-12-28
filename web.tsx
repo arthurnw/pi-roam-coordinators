@@ -2,18 +2,25 @@
 // (its goal and limit), the app (a chat beside its threads, or at home the reader's coordinators), its tile on Home,
 // how reports and the agents' tools look in a transcript, and the plugin's texts.
 
-import { defineFacet, Translations } from "@earendil-works/pi-roam/v1";
+import { defineFacet, Translations, Workspace, type WorkspaceId } from "@earendil-works/pi-roam/v1";
+import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import {
 	appView,
 	CallSplitIcon,
 	CheckRow,
+	type Links,
 	PluginTexts,
+	pageHold,
 	thingPage,
+	useAction,
+	useHost,
 	workspacePage,
 } from "@earendil-works/pi-roam/v1/web";
+import { CodingRailActions } from "@earendil-works/pi-roam/v1/web/coding";
 import { switchesPage } from "@earendil-works/pi-roam/v1/web/harness";
 import { homePart } from "@earendil-works/pi-roam/v1/web/home";
 import { entryRenderer, SessionParts } from "@earendil-works/pi-roam/v1/web/transcript";
+import { useEffect } from "react";
 import { CoordinatorAppView } from "./app.tsx";
 import { coordinatorCards } from "./cards.ts";
 import {
@@ -33,8 +40,44 @@ import { appRoute, SETTINGS } from "./route.ts";
 import { CoordinatorSettings, SETTINGS_READ } from "./settings.tsx";
 import { ThreadHeadItem } from "./thread-head.tsx";
 
+type PromoteRequest = {
+	readonly parent: WorkspaceId;
+	readonly session: WorkspaceId;
+	readonly name: string;
+	readonly open: Links["open"];
+};
+
+const promoteListeners = new Set<(req: PromoteRequest) => void>();
+
+function PromoteHold() {
+	const host = useHost();
+	const { overlap } = useAction();
+	useEffect(() => {
+		const onPromote = (req: PromoteRequest) => {
+			void overlap((ctx) =>
+				host.root(async (root) => {
+					const parent = await root.get(Workspace, { workspace: req.parent });
+					if (!parent.makeWorkspace || !parent.moveWorkspace) return;
+					const { workspace: coord } = await parent.makeWorkspace(
+						{ kind: CoordinatedWorkspace.name, name: req.name, input: {} },
+						root,
+					);
+					await parent.moveWorkspace({ workspace: req.session, to: coord }, root);
+					req.open({ kind: "workspace", workspace: coord });
+				}, ctx),
+			);
+		};
+		promoteListeners.add(onPromote);
+		return () => {
+			promoteListeners.delete(onPromote);
+		};
+	}, [host, overlap]);
+	return null;
+}
+
 export default defineFacet((_host, self) => {
 	self.contribute(Translations, messages.translations);
+	pageHold(self, PromoteHold);
 	self.contribute(PluginTexts, [
 		{
 			locale: "de",
@@ -79,6 +122,23 @@ export default defineFacet((_host, self) => {
 	});
 	self.contribute(SessionParts, [
 		{ slot: "header", part: coordinatorPlugin.id("thread-head"), component: ThreadHeadItem },
+	]);
+	self.contribute(CodingRailActions, [
+		{
+			id: coordinatorPlugin.id("promote"),
+			title: messages.message("promoteToCoordinator"),
+			icon: CallSplitIcon,
+			order: 72,
+			appliesTo: (row) =>
+				row.kind === "workspace" && row.workspaceKind === SessionWorkspace.name && row.path.length >= 2,
+			run: async (row, _ctx, links) => {
+				if (row.kind !== "workspace" || row.path.length < 2) return;
+				const parent = row.path[row.path.length - 2]!;
+				for (const fn of promoteListeners) {
+					fn({ parent, session: row.workspace, name: row.name, open: links.open });
+				}
+			},
+		},
 	]);
 	entryRenderer(self, ReportEntry, ReportBody);
 	coordinatorCards(self);

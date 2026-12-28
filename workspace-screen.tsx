@@ -29,7 +29,9 @@ import {
 } from "@earendil-works/pi-roam/v1/web";
 import { useCallback, useMemo } from "react";
 import styles from "./app.module.css";
+import type { AvatarState } from "./avatars/state.ts";
 import { CoordinatorApp, type CoordinatorId, CoordinatorKind } from "./contract.ts";
+import { CornerAvatar } from "./corner-avatar.tsx";
 import { HoldState } from "./hold-state.tsx";
 import { messages } from "./messages.ts";
 import { COORDINATOR_READ, type CoordinatorHeld, Panel, PanelTabs } from "./panel.tsx";
@@ -92,6 +94,9 @@ function Ready({
 	// Nothing said yet, by anyone: what this place is for.
 	const fresh = threads.kind === "ready" && threads.fresh;
 	const waiting = threads.kind === "ready" ? threads.groups.get("waiting")!.length : 0;
+	const working = threads.kind === "ready" ? threads.groups.get("working")!.length : 0;
+	const unread = threads.kind === "ready" ? threads.groups.get("unread")!.length : 0;
+	const avatarState: AvatarState = waiting > 0 ? "waiting" : working > 0 ? "working" : unread > 0 ? "unread" : "idle";
 	if (!narrow)
 		return (
 			<div className={styles.screen} data-coordinator-screen={workspace}>
@@ -106,6 +111,7 @@ function Ready({
 					</div>
 					<div className={styles.side}>{panel}</div>
 				</div>
+				<CornerAvatar coordinator={coordinator} name={name} state={avatarState} />
 			</div>
 		);
 	if (!isTab(shown))

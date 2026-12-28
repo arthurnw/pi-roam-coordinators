@@ -73,6 +73,7 @@ export const messages = coordinatorPlugin.messages({
 		closeThread: "Back to the threads",
 		all: "All coordinators",
 		waitsForAnswer: "Waits for an answer",
+		promoteToCoordinator: "Promote to coordinator",
 		noneShared: "A coordinator someone shares with you shows here. A single thread shared with you is in Coding.",
 		openCoding: "Open Coding",
 		openThread: "Open thread",
@@ -152,6 +153,7 @@ export const messages = coordinatorPlugin.messages({
 		closeThread: "Zurück zu den Threads",
 		all: "Alle Koordinatoren",
 		waitsForAnswer: "Wartet auf eine Antwort",
+		promoteToCoordinator: "Zum Koordinator hochstufen",
 		noneShared:
 			"Ein Koordinator, den jemand mit dir teilt, erscheint hier. Ein einzelner Thread, der mit dir geteilt ist, steht in Coding.",
 		openCoding: "Coding öffnen",

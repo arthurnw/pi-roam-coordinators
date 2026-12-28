@@ -1,0 +1,91 @@
+/* Floating 96px corner avatar overlay for coordinator panes + avatar picker grid in Settings. */
+
+.coord-corner-avatar {
+	position: fixed;
+	z-index: 40;
+	pointer-events: none;
+	transition: opacity 160ms ease;
+	opacity: 0.92;
+}
+
+.coord-corner-avatar.faded {
+	opacity: 0.18;
+}
+
+.coord-corner-avatar.top-right {
+	top: 56px;
+	right: 20px;
+}
+
+.coord-corner-avatar.top-left {
+	top: 56px;
+	left: 20px;
+}
+
+.coord-corner-avatar.bottom-right {
+	bottom: 92px;
+	right: 20px;
+}
+
+.coord-corner-avatar.bottom-left {
+	bottom: 92px;
+	left: 20px;
+}
+
+.coord-avatar-grid {
+	display: grid;
+	grid-template-columns: repeat(8, minmax(0, 1fr));
+	gap: 6px;
+}
+
+.coord-avatar-tile {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	padding: 4px;
+	border-radius: 8px;
+	border: 1px solid var(--semantic-color-border-secondary, rgba(128, 128, 128, 0.25));
+	background: transparent;
+	cursor: pointer;
+}
+
+.coord-avatar-tile.selected {
+	border-color: var(--semantic-color-text-accent, #3b82f6);
+	background: color-mix(in srgb, var(--semantic-color-text-accent, #3b82f6) 14%, transparent);
+}
+
+.coord-avatar-row {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	flex-wrap: wrap;
+}
+
+.coord-avatar-input {
+	flex: 1;
+	min-width: 140px;
+	padding: 6px 8px;
+	border-radius: 6px;
+	border: 1px solid var(--semantic-color-border-primary, rgba(128, 128, 128, 0.35));
+	background: var(--semantic-color-background-surface-secondary, rgba(128, 128, 128, 0.08));
+	color: inherit;
+	font: inherit;
+	font-size: 12px;
+}
+
+.coord-avatar-btn {
+	padding: 5px 10px;
+	border-radius: 6px;
+	border: 1px solid var(--semantic-color-border-primary, rgba(128, 128, 128, 0.35));
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	font-size: 12px;
+	cursor: pointer;
+}
+
+.coord-avatar-btn.active {
+	background: var(--semantic-color-text-accent, #2563eb);
+	border-color: var(--semantic-color-text-accent, #2563eb);
+	color: #ffffff;
+}
