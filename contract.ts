@@ -192,7 +192,7 @@ export const CoordinatorKind = coordinatorPlugin.thing("coordinator", {
 			atLeast: { people: editor, agents: admin },
 		},
 	},
-	input: obj({ goal: opt(Goal) }),
+	input: obj({ goal: opt(Goal), adoptSession: opt(SessionId) }),
 });
 
 /** A Coordinator's id. */
@@ -219,6 +219,7 @@ export const CoordinatedWorkspace = coordinatorPlugin.workspace("workspace", {
 		goal: opt(Goal),
 		location: opt(LocationChoiceInput),
 		private: opt(bool()),
+		adoptSession: opt(SessionId),
 	}),
 	showsThings: true,
 	summary: CoordinatedSummary,

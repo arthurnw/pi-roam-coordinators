@@ -2,7 +2,7 @@
 // (its goal and limit), the app (a chat beside its threads, or at home the reader's coordinators), its tile on Home,
 // how reports and the agents' tools look in a transcript, and the plugin's texts.
 
-import { defineFacet, Translations, Workspace, type WorkspaceId } from "@earendil-works/pi-roam/v1";
+import { defineFacet, sessionOf, Translations, Workspace, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import {
 	appView,
@@ -59,7 +59,11 @@ function PromoteHold() {
 					const parent = await root.get(Workspace, { workspace: req.parent });
 					if (!parent.makeWorkspace || !parent.moveWorkspace) return;
 					const { workspace: coord } = await parent.makeWorkspace(
-						{ kind: CoordinatedWorkspace.name, name: req.name, input: {} },
+						{
+							kind: CoordinatedWorkspace.name,
+							name: req.name,
+							input: { adoptSession: sessionOf(req.session) },
+						},
 						root,
 					);
 					await parent.moveWorkspace({ workspace: req.session, to: coord }, root);

@@ -2,7 +2,7 @@
 // Coordinator and session defaults), the Coordinator (its session made right after it) and the list of what a workspace
 // and its threads made.
 
-import { defineFacet, forbidden, type SessionId, Workspace } from "@earendil-works/pi-roam/v1";
+import { defineFacet, epochNow, forbidden, type SessionId, Workspace } from "@earendil-works/pi-roam/v1";
 import { type MachineId, ThisDevice } from "@earendil-works/pi-roam/v1/environments";
 import { switchesValue } from "@earendil-works/pi-roam/v1/harness";
 import {
@@ -13,6 +13,7 @@ import {
 	type Requirement,
 	ServerRuntime,
 	serveSelections,
+	setRowFacts,
 	Things,
 	thingServer,
 	workspaceServer,
@@ -102,7 +103,15 @@ export default defineFacet((host, self) => {
 				requires,
 				things: [
 					{ kind: SessionDefaultsKind, name: "Session defaults", input: { defaults }, fixed: true },
-					{ kind: CoordinatorKind, name: "Coordinator", input: { goal: input.goal ?? "" }, fixed: true },
+					{
+						kind: CoordinatorKind,
+						name: "Coordinator",
+						input: {
+							goal: input.goal ?? "",
+							...(input.adoptSession === undefined ? {} : { adoptSession: input.adoptSession }),
+						},
+						fixed: true,
+					},
 				],
 			};
 		},
@@ -181,10 +190,17 @@ export default defineFacet((host, self) => {
 			};
 		},
 		making: async ({ thing: coordinator, workspace, input }, ctx) => {
-			await (await ctx.get(CoordinatorStore, {})).put(
-				{ coordinator, place: workspace, goal: input.goal ?? "", limit: FIRST_LIMIT },
-				ctx,
-			);
+			const store = await ctx.get(CoordinatorStore, {});
+			await store.put({ coordinator, place: workspace, goal: input.goal ?? "", limit: FIRST_LIMIT }, ctx);
+			if (input.adoptSession !== undefined) {
+				await store.set({ coordinator, session: input.adoptSession }, ctx);
+				await setRowFacts(
+					await ctx.get(Things, {}),
+					CoordinatedWorkspace,
+					{ row: workspace, touchedAt: epochNow(), summary: { session: input.adoptSession } },
+					ctx,
+				);
+			}
 		},
 		/** Its session, made once: safe to repeat after a stop between the make and its record. */
 		made: async ({ thing: coordinator }, ctx) =>
