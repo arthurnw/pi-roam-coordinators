@@ -10,7 +10,7 @@ import "./corner-avatar.css";
 
 const EXTRAS_MEMBERS = ["extras"] as const;
 const INFO = ["info"] as const;
-const OWN = { kind: { kind: CoordinatorKind.name }, from: "own" } as const;
+const OWN = { kind: CoordinatorKind, from: "own" } as const;
 
 export function CornerAvatar({
 	coordinator,
