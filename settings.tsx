@@ -4,6 +4,7 @@
 import { Button, Field, Stack, TextArea } from "@earendil-works/elanor-react";
 import {
 	type Access,
+	CheckRow,
 	ErrorLine,
 	PickRow,
 	RowList,
@@ -11,16 +12,26 @@ import {
 	TextRow,
 	type ThingSettingsProps,
 	useAction,
+	useHeld,
 	useMessages,
 	ValueRow,
 } from "@earendil-works/pi-roam/v1/web";
 import { useState } from "react";
 import styles from "./app.module.css";
-import { type CoordinatorKind, GOAL_MAX, LIMIT_MAX } from "./contract.ts";
+import {
+	CoordinatorExtras,
+	type CoordinatorId,
+	type CoordinatorKind,
+	DEFAULT_COORDINATOR_EXTRAS,
+	GOAL_MAX,
+	LIMIT_MAX,
+} from "./contract.ts";
 import { messages } from "./messages.ts";
 
 /** What the part reads. */
 export const SETTINGS_READ = ["goal", "limit"] as const;
+
+const EXTRAS_MEMBERS = ["extras"] as const;
 
 /** A Coordinator as Configure gives it. */
 type Configure = Access<typeof CoordinatorKind.contract, "configure">;
@@ -30,6 +41,7 @@ const LIMITS = [1, 2, 3, 4, 5, 6, 8, 10, 15, LIMIT_MAX];
 
 /** The Settings part (see the file's head). */
 export function CoordinatorSettings({
+	thing,
 	held,
 	readOnly,
 }: ThingSettingsProps<typeof CoordinatorKind, typeof SETTINGS_READ>) {
@@ -49,7 +61,32 @@ export function CoordinatorSettings({
 		<Stack align="stretch" data-coordinator-settings="" gap="medium">
 			<GoalField configure={configure} goal={goal} />
 			<LimitPick configure={configure} limit={limit} />
+			<ExtrasSettings coordinator={thing} />
 		</Stack>
+	);
+}
+
+function ExtrasSettings({ coordinator }: { readonly coordinator: CoordinatorId }) {
+	const hold = useHeld(CoordinatorExtras, { coordinator }, EXTRAS_MEMBERS);
+	const { overlap } = useAction();
+	const extras = hold.kind === "ready" ? hold.held.data.extras : DEFAULT_COORDINATOR_EXTRAS;
+	const plain = hold.kind === "ready" ? hold.held.plain : undefined;
+	if (!plain) return null;
+	return (
+		<RowList>
+			<CheckRow
+				checked={extras.worktreePerThread}
+				description="Create a dedicated git worktree and branch for each worker thread started by the coordinator."
+				label="Force git worktree per thread"
+				onChange={(checked) => void overlap((ctx) => plain.update({ worktreePerThread: checked }, ctx))}
+			/>
+			<CheckRow
+				checked={extras.writeGuard}
+				description="Block write and edit tool calls inside the coordinator's own session so it delegates code edits to workers."
+				label="Hard coordinator write guard"
+				onChange={(checked) => void overlap((ctx) => plain.update({ writeGuard: checked }, ctx))}
+			/>
+		</RowList>
 	);
 }
 

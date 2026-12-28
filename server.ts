@@ -40,6 +40,7 @@ import {
 	Results,
 	type ThreadNote,
 } from "./contract.ts";
+import { serveExtras } from "./extras.ts";
 import { messages } from "./messages.ts";
 import { keepOwnSession, ownSessionRemoved } from "./own-session.ts";
 import { coordinatorPlugin } from "./plugin.ts";
@@ -62,6 +63,7 @@ const NOTES_MAX = 5_000;
 export default defineFacet((host, self) => {
 	const turns = new Turns();
 	serveStore(host);
+	serveExtras(host);
 	serveSelections(host, [Results]);
 	self.contribute(SessionRemoved, ownSessionRemoved(turns));
 	serveReports(host, turns);

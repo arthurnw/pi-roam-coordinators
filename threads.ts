@@ -21,12 +21,20 @@ import {
 } from "@earendil-works/pi-roam/v1";
 import type { ModelChoice } from "@earendil-works/pi-roam/v1/harness";
 import { makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
-import { SessionControl, type SessionSummary, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
+import { nearestDefaults } from "@earendil-works/pi-roam/v1/server/sessions";
+import {
+	type LocationChoiceInput,
+	SessionControl,
+	type SessionSummary,
+	SessionWorkspace,
+} from "@earendil-works/pi-roam/v1/sessions";
 import type { ThreadLook } from "./contract.ts";
+import { getExtras } from "./extras.ts";
 import { MAKER } from "./maker.ts";
 import { ThreadMessages } from "./own.ts";
 import { isHome, type Known, type Own, ownOf, placed, rowsOf, sessionsAt, standing } from "./standing.ts";
 import { BEFORE_ALL, briefText, lineOf } from "./words.ts";
+import { maybeCreateWorktree } from "./worktrees.ts";
 
 /** What acting for a Coordinator needs: it, the server's host and who calls. */
 export type Acting = Known & {
@@ -76,8 +84,25 @@ export function start(
 		acting,
 		async (own, root) => {
 			await needRoom(acting, own, undefined, root);
+			let location: LocationChoiceInput | undefined;
+			if (getExtras(coordinator).worktreePerThread) {
+				const defaults = await nearestDefaults(own.place, root);
+				if (defaults.location?.kind === "folder") {
+					const worktree = await maybeCreateWorktree(defaults.location.location.folder, args.title);
+					if (worktree) {
+						location = {
+							kind: "folder",
+							location: { machine: defaults.location.location.machine, folder: worktree },
+						};
+					}
+				}
+			}
 			// Shared whatever the defaults say: everyone in the workspace sees what the coordinator starts.
-			const input = { shared: true, ...(args.model === undefined ? {} : { model: args.model }) };
+			const input = {
+				shared: true,
+				...(args.model === undefined ? {} : { model: args.model }),
+				...(location === undefined ? {} : { location }),
+			};
 			const make = { workspace: own.place, name: args.title, input, by: MAKER };
 			const { workspace } = await makeWorkspace(await root.get(Things, {}), SessionWorkspace, make, root);
 			const thread = sessionOf(workspace);

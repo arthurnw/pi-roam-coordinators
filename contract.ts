@@ -21,6 +21,7 @@ import {
 	oneOf,
 	opt,
 	participant,
+	Server,
 	SessionId,
 	type Static,
 	str,
@@ -258,3 +259,46 @@ export type ReportData = {
  * thread's name (a changed shape is a new entry kind; the agent reads the text `reportText` makes of it).
  */
 export const ReportEntry = coordinatorPlugin.entry<ReportData>("report");
+
+/** Corner placement for the floating 96px coordinator avatar in session panes. */
+export const CORNER_POSITIONS = ["top-right", "top-left", "bottom-right", "bottom-left", "off"] as const;
+export const CornerPosition = oneOf(...CORNER_POSITIONS);
+export type CornerPosition = Static<typeof CornerPosition>;
+
+/** Per-coordinator extras: worktree isolation, hard write guard, avatar, and corner placement. */
+export const CoordinatorExtrasData = obj({
+	worktreePerThread: bool(),
+	writeGuard: bool(),
+	avatar: union([str({ max: 1_500_000 }), nul()]),
+	cornerAvatar: CornerPosition,
+});
+export type CoordinatorExtrasData = Static<typeof CoordinatorExtrasData>;
+
+export const DEFAULT_COORDINATOR_EXTRAS: CoordinatorExtrasData = {
+	worktreePerThread: true,
+	writeGuard: true,
+	avatar: null,
+	cornerAvatar: "top-right",
+};
+
+/** Live per-coordinator extras remote object (served by server.ts, read by web.tsx & worker.ts). */
+export const CoordinatorExtras = coordinatorPlugin.remote("extras", {
+	version: 1,
+	params: { coordinator: CoordinatorId },
+	hostAddress: () => Server(),
+	admission: obj({}),
+	state: {
+		extras: CoordinatorExtrasData,
+	},
+	methods: {
+		update: method(
+			obj({
+				worktreePerThread: opt(bool()),
+				writeGuard: opt(bool()),
+				avatar: opt(union([str({ max: 1_500_000 }), nul()])),
+				cornerAvatar: opt(CornerPosition),
+			}),
+			CoordinatorExtrasData,
+		),
+	},
+});

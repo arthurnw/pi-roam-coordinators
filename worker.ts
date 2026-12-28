@@ -21,7 +21,15 @@ import {
 	switchesTools,
 	thingHarness,
 } from "@earendil-works/pi-roam/v1/worker/harness";
-import { COORDINATOR_SWITCHES, CoordinatedWorkspace, CoordinatorKind, CoordinatorToolsKind } from "./contract.ts";
+import {
+	COORDINATOR_SWITCHES,
+	CoordinatedWorkspace,
+	CoordinatorExtras,
+	type CoordinatorId,
+	CoordinatorKind,
+	CoordinatorToolsKind,
+	DEFAULT_COORDINATOR_EXTRAS,
+} from "./contract.ts";
 import { makeTool } from "./make-tool.ts";
 import { coordinatorText, privateText, threadText } from "./prompts.ts";
 import { runEnded } from "./run-end.ts";
@@ -81,6 +89,33 @@ export default defineFacet((host, self) => {
 
 type Hook = NonNullable<HarnessPart["hooks"]>[number];
 
+/** Hard write guard for the coordinator's own session: blocks write/edit outside scratch/temp folders. */
+function writeGuardHook(coordinator: CoordinatorId): Hook {
+	return hook(ToolTask, {
+		beforeTool: async (call, _api, context) => {
+			if (call.name !== "write" && call.name !== "edit") return undefined;
+			const enabled = await chord(async (ctx) => {
+				try {
+					const ref = await ctx.get(CoordinatorExtras, { coordinator });
+					return ref.extras.value?.writeGuard ?? DEFAULT_COORDINATOR_EXTRAS.writeGuard;
+				} catch {
+					return DEFAULT_COORDINATOR_EXTRAS.writeGuard;
+				}
+			}, context);
+			if (!enabled) return undefined;
+			const rawPath = typeof call.arguments?.path === "string" ? call.arguments.path : "";
+			const allowed =
+				rawPath.startsWith("/tmp/") || rawPath.startsWith("/private/tmp/") || rawPath.startsWith("/var/folders/");
+			if (allowed) return undefined;
+			return {
+				block:
+					"Coordinator write guard: coordinators plan and delegate rather than editing code directly. " +
+					"Start a worker thread with anw__coordinators__coordinator__start instead.",
+			};
+		},
+	});
+}
+
 /**
  * What a session right below the Coordinator `held` gets, by its role there; `asked` remembers a thread's questions,
  * `ending` tells of its runs.
@@ -107,7 +142,7 @@ function partOf(held: HeldCoordinator, objects: SessionObjects, asked: Hook, end
 				description: "The workspace's threads: start one for a piece of work, tell it more, look, stop, resolve.",
 				tools: coordinatorTools(held.thing),
 				prompt: [sectionOf(held, objects)],
-				hooks: [ending],
+				hooks: [writeGuardHook(held.thing), ending],
 			};
 		case "thread":
 			return {
