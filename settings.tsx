@@ -26,7 +26,6 @@ import {
 	type CoordinatorId,
 	type CoordinatorKind,
 	type CornerPosition,
-	DEFAULT_COORDINATOR_EXTRAS,
 	GOAL_MAX,
 	LIMIT_MAX,
 } from "./contract.ts";
@@ -110,9 +109,10 @@ function ExtrasSettings({ coordinator }: { readonly coordinator: CoordinatorId }
 	const hold = useHeld(CoordinatorExtras, { coordinator }, EXTRAS_MEMBERS);
 	const { overlap } = useAction();
 	const [customDraft, setCustomDraft] = useState("");
-	const extras = hold.kind === "ready" ? hold.held.data.extras : DEFAULT_COORDINATOR_EXTRAS;
-	const plain = hold.kind === "ready" ? hold.held.plain : undefined;
-	if (!plain) return null;
+	if (hold.kind === "failed") return <ErrorLine text={hold.error} />;
+	if (hold.kind !== "ready") return <RowNote>Loading coordinator options…</RowNote>;
+	const extras = hold.held.data.extras;
+	const plain = hold.held.plain;
 
 	const setAvatar = (avatar: string | null) => void overlap((ctx) => plain.update({ avatar }, ctx));
 	const setCorner = (cornerAvatar: CornerPosition) => void overlap((ctx) => plain.update({ cornerAvatar }, ctx));
