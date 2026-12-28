@@ -1,13 +1,16 @@
-// Floating 96px corner avatar for coordinator views: pointer-tracking eyes, click-through, fades when pointer is over it.
+// Floating corner avatar for coordinator & worker panes: pointer-tracking eyes, click-through, fades when pointer is over it.
 
-import { useHeld } from "@earendil-works/pi-roam/v1/web";
+import { idOf, type SessionId } from "@earendil-works/pi-roam/v1";
+import { useHeld, useNarrowViewport, useThings, useWorkspace } from "@earendil-works/pi-roam/v1/web";
 import { useEffect, useRef, useState } from "react";
 import { CoordinatorAvatar } from "./avatars/coordinator-avatar.tsx";
 import type { AvatarState } from "./avatars/state.ts";
-import { CoordinatorExtras, type CoordinatorId } from "./contract.ts";
+import { CoordinatorExtras, type CoordinatorId, CoordinatorKind } from "./contract.ts";
 import "./corner-avatar.css";
 
 const EXTRAS_MEMBERS = ["extras"] as const;
+const INFO = ["info"] as const;
+const OWN = { kind: CoordinatorKind.name, inherited: false } as const;
 
 export function CornerAvatar({
 	coordinator,
@@ -19,6 +22,7 @@ export function CornerAvatar({
 	readonly state?: AvatarState;
 }) {
 	const hold = useHeld(CoordinatorExtras, { coordinator }, EXTRAS_MEMBERS);
+	const narrow = useNarrowViewport();
 	const ref = useRef<HTMLDivElement>(null);
 	const [faded, setFaded] = useState(false);
 
@@ -48,7 +52,24 @@ export function CornerAvatar({
 			data-coordinator-corner-avatar=""
 			ref={ref}
 		>
-			<CoordinatorAvatar avatar={avatar} name={name} size={96} state={state} track />
+			<CoordinatorAvatar avatar={avatar} name={name} size={narrow ? 64 : 96} state={state} track />
 		</div>
 	);
+}
+
+/** Shows the parent Coordinator's corner avatar when a coordinator or worker session is viewed inside the Coding app. */
+export function SessionCornerAvatar({ session }: { readonly session: SessionId }) {
+	const ws = useWorkspace(session, INFO);
+	const parentId =
+		ws.kind === "ready" && ws.held.data.info.path.length >= 2
+			? ws.held.data.info.path[ws.held.data.info.path.length - 2]
+			: undefined;
+	const things = useThings(parentId, OWN);
+	const coordinator =
+		things.kind === "ready"
+			? things.rows.map((row) => idOf(CoordinatorKind, row)).find((id) => id !== undefined)
+			: undefined;
+	const name = ws.kind === "ready" ? ws.held.data.info.name : "Coordinator";
+	if (!coordinator) return null;
+	return <CornerAvatar coordinator={coordinator} name={name} />;
 }

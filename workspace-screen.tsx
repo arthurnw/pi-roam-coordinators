@@ -118,6 +118,7 @@ function Ready({
 		return (
 			<div className={styles.screen} data-coordinator-screen={workspace}>
 				{panel}
+				<CornerAvatar coordinator={coordinator} name={name} state={avatarState} />
 			</div>
 		);
 	return (
@@ -131,6 +132,7 @@ function Ready({
 					{shown.kind === "chat" ? chat : panel}
 				</Tabs.Panel>
 			</Tabs.Root>
+			<CornerAvatar coordinator={coordinator} name={name} state={avatarState} />
 		</div>
 	);
 }
