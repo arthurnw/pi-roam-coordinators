@@ -10,7 +10,7 @@ import "./corner-avatar.css";
 
 const EXTRAS_MEMBERS = ["extras"] as const;
 const INFO = ["info"] as const;
-const OWN = { kind: CoordinatorKind.name, inherited: false } as const;
+const OWN = { kind: { kind: CoordinatorKind.name }, from: "own" } as const;
 
 export function CornerAvatar({
 	coordinator,
@@ -60,16 +60,14 @@ export function CornerAvatar({
 /** Shows the parent Coordinator's corner avatar when a coordinator or worker session is viewed inside the Coding app. */
 export function SessionCornerAvatar({ session }: { readonly session: SessionId }) {
 	const ws = useWorkspace(session, INFO);
-	const parentId =
-		ws.kind === "ready" && ws.held.data.info.path.length >= 2
-			? ws.held.data.info.path[ws.held.data.info.path.length - 2]
-			: undefined;
+	const info = ws.kind === "ready" ? ws.held.data.info : undefined;
+	const parentId = info?.present ? (info.parent ?? undefined) : undefined;
 	const things = useThings(parentId, OWN);
 	const coordinator =
 		things.kind === "ready"
 			? things.rows.map((row) => idOf(CoordinatorKind, row)).find((id) => id !== undefined)
 			: undefined;
-	const name = ws.kind === "ready" ? ws.held.data.info.name : "Coordinator";
+	const name = info?.present ? info.name : "Coordinator";
 	if (!coordinator) return null;
 	return <CornerAvatar coordinator={coordinator} name={name} />;
 }
