@@ -1,6 +1,6 @@
 // Floating corner avatar for coordinator & worker panes: pointer-tracking eyes, click-through, fades when pointer is over it.
 
-import { idOf, type SessionId } from "@earendil-works/pi-roam/v1";
+import { idOf, type SessionId, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { useHeld, useNarrowViewport, useThings, useWorkspace } from "@earendil-works/pi-roam/v1/web";
 import { useEffect, useRef, useState } from "react";
 import { CoordinatorAvatar } from "./avatars/coordinator-avatar.tsx";
@@ -61,13 +61,17 @@ export function CornerAvatar({
 export function SessionCornerAvatar({ session }: { readonly session: SessionId }) {
 	const ws = useWorkspace(session, INFO);
 	const info = ws.kind === "ready" ? ws.held.data.info : undefined;
-	const parentId = info?.present ? (info.parent ?? undefined) : undefined;
+	const parentId = info?.present ? info.parent : null;
+	if (!parentId) return null;
+	return <ParentCornerAvatar name={info?.present ? info.name : "Coordinator"} parentId={parentId} />;
+}
+
+function ParentCornerAvatar({ parentId, name }: { readonly parentId: WorkspaceId; readonly name: string }) {
 	const things = useThings(parentId, OWN);
 	const coordinator =
 		things.kind === "ready"
 			? things.rows.map((row) => idOf(CoordinatorKind, row)).find((id) => id !== undefined)
 			: undefined;
-	const name = info?.present ? info.name : "Coordinator";
 	if (!coordinator) return null;
 	return <CornerAvatar coordinator={coordinator} name={name} />;
 }
