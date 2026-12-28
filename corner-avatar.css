@@ -32,6 +32,42 @@
 	left: 20px;
 }
 
+@media (width < 48rem) {
+	.coord-corner-avatar.top-right,
+	.coord-corner-avatar.bottom-right {
+		right: 12px;
+	}
+
+	.coord-corner-avatar.top-left,
+	.coord-corner-avatar.bottom-left {
+		left: 12px;
+	}
+
+	/* Clear phone chrome bar + Coordinator title row (Share/Settings) + tab bar. */
+	.coord-corner-avatar.coordinator.top-right,
+	.coord-corner-avatar.coordinator.top-left {
+		top: 158px;
+	}
+
+	/* Clear phone chrome bar + opened thread/panel header bar. */
+	.coord-corner-avatar.panel.top-right,
+	.coord-corner-avatar.panel.top-left {
+		top: 100px;
+	}
+
+	/* Clear Coding app's phone chrome bar. */
+	.coord-corner-avatar.session.top-right,
+	.coord-corner-avatar.session.top-left {
+		top: 64px;
+	}
+
+	/* Clear mobile composer box and model/cost footer. */
+	.coord-corner-avatar.bottom-right,
+	.coord-corner-avatar.bottom-left {
+		bottom: calc(156px + env(safe-area-inset-bottom, 0px));
+	}
+}
+
 .coord-avatar-grid {
 	display: grid;
 	grid-template-columns: repeat(8, minmax(0, 1fr));

@@ -19,7 +19,7 @@ import {
 import { CodingRailActions } from "@earendil-works/pi-roam/v1/web/coding";
 import { switchesPage } from "@earendil-works/pi-roam/v1/web/harness";
 import { homePart } from "@earendil-works/pi-roam/v1/web/home";
-import { composerPart, entryRenderer, SessionParts } from "@earendil-works/pi-roam/v1/web/transcript";
+import { entryRenderer, SessionParts } from "@earendil-works/pi-roam/v1/web/transcript";
 import { useEffect } from "react";
 import { CoordinatorAppView } from "./app.tsx";
 import { coordinatorCards } from "./cards.ts";
@@ -31,7 +31,7 @@ import {
 	CoordinatorToolsKind,
 	ReportEntry,
 } from "./contract.ts";
-import { SessionCornerAvatar } from "./corner-avatar.tsx";
+import { SessionCornerAvatarHold } from "./corner-avatar.tsx";
 import { CoordinatorTile } from "./home-tile.tsx";
 import { CoordinatorMake } from "./make.tsx";
 import { messages } from "./messages.ts";
@@ -83,6 +83,7 @@ function PromoteHold() {
 export default defineFacet((_host, self) => {
 	self.contribute(Translations, messages.translations);
 	pageHold(self, PromoteHold);
+	pageHold(self, SessionCornerAvatarHold);
 	self.contribute(PluginTexts, [
 		{
 			locale: "de",
@@ -128,11 +129,6 @@ export default defineFacet((_host, self) => {
 	self.contribute(SessionParts, [
 		{ slot: "header", part: coordinatorPlugin.id("thread-head"), component: ThreadHeadItem },
 	]);
-	composerPart(self, {
-		slot: "controls",
-		part: coordinatorPlugin.id("corner-avatar"),
-		component: ({ where }) => (where.session ? <SessionCornerAvatar session={where.session} /> : null),
-	});
 	self.contribute(CodingRailActions, [
 		{
 			id: coordinatorPlugin.id("promote"),

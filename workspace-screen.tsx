@@ -31,7 +31,7 @@ import { useCallback, useMemo } from "react";
 import styles from "./app.module.css";
 import type { AvatarState } from "./avatars/state.ts";
 import { CoordinatorApp, type CoordinatorId, CoordinatorKind } from "./contract.ts";
-import { CornerAvatar } from "./corner-avatar.tsx";
+import { CornerAvatar, useMarkCoordinatorScreen } from "./corner-avatar.tsx";
 import { HoldState } from "./hold-state.tsx";
 import { messages } from "./messages.ts";
 import { COORDINATOR_READ, type CoordinatorHeld, Panel, PanelTabs } from "./panel.tsx";
@@ -80,6 +80,7 @@ function Ready({
 }: WorkspaceScreenProps & { readonly held: CoordinatorHeld; readonly coordinator: CoordinatorId }) {
 	const { t } = useMessages(messages);
 	const narrow = useNarrowViewport();
+	useMarkCoordinatorScreen();
 	const own = held.data.session;
 	const shown = useMemo(() => shownAt(route.value, focus, own), [route.value, focus, own]);
 	const threads = useThreads(workspace, held);
@@ -118,7 +119,7 @@ function Ready({
 		return (
 			<div className={styles.screen} data-coordinator-screen={workspace}>
 				{panel}
-				<CornerAvatar coordinator={coordinator} name={name} state={avatarState} />
+				<CornerAvatar coordinator={coordinator} name={name} placement="panel" state={avatarState} />
 			</div>
 		);
 	return (
