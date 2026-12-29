@@ -113,6 +113,15 @@
 		[data-coding-rail]
 		[data-coding-item-of="place"]
 		> :first-child:has([data-coordinator-rail-icon])
+		> [data-coding-row] {
+		font: var(--semantic-typography-ui-primary);
+		font-weight: 400;
+	}
+
+	:root:root:root:root:root
+		[data-coding-rail]
+		[data-coding-item-of="place"]
+		> :first-child:has([data-coordinator-rail-icon])
 		> [data-coding-fold]::after {
 		inset-inline: -0.25rem;
 	}
