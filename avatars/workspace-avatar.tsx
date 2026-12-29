@@ -2,8 +2,9 @@
 // when no avatar is set or while loading. Used in Coordinator home rows and Coding rail place rows.
 
 import { idOf, type WorkspaceId } from "@earendil-works/pi-roam/v1";
-import { CallSplitIcon, useHeld, useThings } from "@earendil-works/pi-roam/v1/web";
+import { CallSplitIcon, createPortal, useHeld, useThings } from "@earendil-works/pi-roam/v1/web";
 import type { RailRow } from "@earendil-works/pi-roam/v1/web/coding";
+import { useLayoutEffect, useRef, useState } from "react";
 import { CoordinatedWorkspace, CoordinatorExtras, CoordinatorKind } from "../contract.ts";
 import "./coding-rail.css";
 import { CoordinatorAvatar } from "./coordinator-avatar.tsx";
@@ -48,8 +49,9 @@ export function WorkspaceAvatar({
 
 /**
  * Coding rail row icon for `CoordinatedWorkspace` place rows only (never child session/thread rows).
- * Wraps the avatar/icon with `data-coordinator-rail-icon` so `coding-rail.css` keeps both the expand caret
- * and avatar visible (including under `svx.look` and on touch viewports) and matches session-row typography.
+ * When rendered inside a rail row's fold button, portals the avatar into the sibling `[data-coding-row]` link
+ * so the avatar leads the coordinator name (and opens the coordinator on click) while the expand/collapse caret
+ * stays on the right side of the name. Outside a fold button (e.g. mobile RowSheet header), renders inline.
  */
 export function CoordinatorRailIcon({ row }: { readonly row: RailRow }) {
 	if (row.kind !== "workspace" || row.workspaceKind !== CoordinatedWorkspace.name || row.presence.kind !== "present") {
@@ -64,13 +66,41 @@ export function CoordinatorRailIcon({ row }: { readonly row: RailRow }) {
 
 function PresentCoordinatorRailIcon({ workspace, name }: { readonly workspace: WorkspaceId; readonly name: string }) {
 	const avatar = useWorkspaceAvatar(workspace);
+	const markerRef = useRef<HTMLSpanElement>(null);
+	const [linkTarget, setLinkTarget] = useState<Element | null>(null);
+
+	useLayoutEffect(() => {
+		const marker = markerRef.current;
+		if (!marker) return;
+		const fold = marker.closest("[data-coding-fold]");
+		if (!fold) {
+			setLinkTarget(null);
+			return;
+		}
+		const link =
+			fold.parentElement?.querySelector(`:scope > [data-coding-row="${workspace}"]`) ??
+			fold.parentElement?.querySelector(":scope > [data-coding-row]") ??
+			null;
+		setLinkTarget(link);
+	}, [workspace]);
+
+	const graphic = avatar ? (
+		<CoordinatorAvatar avatar={avatar} name={name} size={20} state="idle" track={false} />
+	) : (
+		<CallSplitIcon />
+	);
+	const activeTarget = linkTarget?.isConnected ? linkTarget : null;
+
 	return (
-		<span data-coordinator-rail-icon="" data-has-avatar={avatar ? "true" : undefined}>
-			{avatar ? (
-				<CoordinatorAvatar avatar={avatar} name={name} size={20} state="idle" track={false} />
-			) : (
-				<CallSplitIcon />
-			)}
+		<span data-coordinator-rail-icon="" data-has-avatar={avatar ? "true" : undefined} ref={markerRef}>
+			{activeTarget
+				? createPortal(
+						<span data-coordinator-rail-avatar="" data-has-avatar={avatar ? "true" : undefined}>
+							{graphic}
+						</span>,
+						activeTarget,
+					)
+				: graphic}
 		</span>
 	);
 }
