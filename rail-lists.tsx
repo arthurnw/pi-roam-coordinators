@@ -26,13 +26,13 @@ import {
 } from "@earendil-works/pi-roam/v1/web";
 import { CodingRailRows, type RailRow } from "@earendil-works/pi-roam/v1/web/coding";
 import type { CSSProperties } from "react";
-import { useEffect, useMemo } from "react";
+import { useMemo } from "react";
 import { WorkspaceAvatar } from "./avatars/workspace-avatar.tsx";
 import { CoordinatedWorkspace, CoordinatorApp } from "./contract.ts";
 import { useCoordinators } from "./coordinators.ts";
 import { messages } from "./messages.ts";
-import type { RailMode } from "./rail-mode.ts";
-import { useExpandedWorkspaces } from "./rail-mode.ts";
+import type { RailMode, WorkspaceFolds } from "./rail-mode.ts";
+import { useWorkspaceFolds } from "./rail-mode.ts";
 import { StatusMark } from "./status-mark.tsx";
 import { useWaiting } from "./waiting.ts";
 import "./rail-drawer.css";
@@ -66,7 +66,10 @@ export function RailModeToggle({
 					aria-selected={mode === "coordinators"}
 					className="coord-rail-segment"
 					data-coordinator-mode="coordinators"
-					onClick={() => onChange("coordinators")}
+					onClick={(event) => {
+						event.stopPropagation();
+						onChange("coordinators");
+					}}
 					role="tab"
 					type="button"
 				>
@@ -76,7 +79,10 @@ export function RailModeToggle({
 					aria-selected={mode === "all"}
 					className="coord-rail-segment"
 					data-coordinator-mode="all"
-					onClick={() => onChange("all")}
+					onClick={(event) => {
+						event.stopPropagation();
+						onChange("all");
+					}}
 					role="tab"
 					type="button"
 				>
@@ -90,7 +96,10 @@ export function RailModeToggle({
 					data-coordinator-rail-new=""
 					density="compact"
 					hierarchy="tertiary"
-					onClick={onNew}
+					onClick={(event) => {
+						event.stopPropagation();
+						onNew();
+					}}
 				>
 					<AddIcon />
 				</IconButton>
@@ -248,16 +257,12 @@ export function AllWorkspacesRailList({
 	readonly onNavigate?: () => void;
 }) {
 	const root = useWorkspace(PI_WORKSPACE, ROOT_READ);
-	const { expanded, toggle, ensureExpanded } = useExpandedWorkspaces();
+	const { folds, setFold } = useWorkspaceFolds();
+	const activeAncestors = useMemo(
+		() => new Set<string>(activePath.length > 1 ? activePath.slice(0, -1) : []),
+		[activePath],
+	);
 
-	// Auto-expand ancestor workspaces along the current path so the active session/coordinator is visible.
-	useEffect(() => {
-		if (activePath.length > 1) {
-			ensureExpanded(activePath.slice(0, -1));
-		}
-	}, [activePath, ensureExpanded]);
-
-	if (root.kind === "loading") return null;
 	if (root.kind !== "ready") return null;
 
 	const rootId = root.held.data.info.workspace;
@@ -265,12 +270,13 @@ export function AllWorkspacesRailList({
 		<ul className="coord-tree-list" data-coordinator-rail-all="">
 			{root.held.data.children.rows.map((row) => (
 				<TreeNode
+					activeAncestors={activeAncestors}
 					activeWorkspace={activeWorkspace}
 					depth={0}
-					expanded={expanded}
+					folds={folds}
 					key={row.workspace}
 					onNavigate={onNavigate}
-					onToggle={toggle}
+					onSetFold={setFold}
 					path={[rootId, row.workspace]}
 					row={row}
 				/>
@@ -284,16 +290,18 @@ function TreeChildren({
 	depth,
 	path,
 	activeWorkspace,
-	expanded,
-	onToggle,
+	activeAncestors,
+	folds,
+	onSetFold,
 	onNavigate,
 }: {
 	readonly workspace: WorkspaceId;
 	readonly depth: number;
 	readonly path: readonly WorkspaceId[];
 	readonly activeWorkspace: WorkspaceId | undefined;
-	readonly expanded: ReadonlySet<string>;
-	readonly onToggle: (workspace: WorkspaceId) => void;
+	readonly activeAncestors: ReadonlySet<string>;
+	readonly folds: WorkspaceFolds;
+	readonly onSetFold: (workspace: WorkspaceId, open: boolean) => void;
 	readonly onNavigate?: () => void;
 }) {
 	const { t } = useMessages(messages);
@@ -311,12 +319,13 @@ function TreeChildren({
 		<>
 			{rows.map((row) => (
 				<TreeNode
+					activeAncestors={activeAncestors}
 					activeWorkspace={activeWorkspace}
 					depth={depth}
-					expanded={expanded}
+					folds={folds}
 					key={row.workspace}
 					onNavigate={onNavigate}
-					onToggle={onToggle}
+					onSetFold={onSetFold}
 					path={[...path, row.workspace]}
 					row={row}
 				/>
@@ -330,16 +339,18 @@ function TreeNode({
 	depth,
 	path,
 	activeWorkspace,
-	expanded,
-	onToggle,
+	activeAncestors,
+	folds,
+	onSetFold,
 	onNavigate,
 }: {
 	readonly row: ChildRow;
 	readonly depth: number;
 	readonly path: readonly WorkspaceId[];
 	readonly activeWorkspace: WorkspaceId | undefined;
-	readonly expanded: ReadonlySet<string>;
-	readonly onToggle: (workspace: WorkspaceId) => void;
+	readonly activeAncestors: ReadonlySet<string>;
+	readonly folds: WorkspaceFolds;
+	readonly onSetFold: (workspace: WorkspaceId, open: boolean) => void;
 	readonly onNavigate?: () => void;
 }) {
 	const links = useLinks();
@@ -349,7 +360,11 @@ function TreeNode({
 	const isSession = row.kind === SessionWorkspace.name;
 	const isCoordinator = row.kind === CoordinatedWorkspace.name;
 	const foldable = !isSession && row.presence.kind === "present";
-	const isOpen = foldable && expanded.has(row.workspace);
+	// Respect explicit user folds first; untouched Coordinators default collapsed so child threads don't auto-expand,
+	// while untouched Projects/folders open when they contain the active workspace.
+	const explicit = folds[row.workspace];
+	const isOpen =
+		foldable && (explicit !== undefined ? explicit : !isCoordinator && activeAncestors.has(row.workspace));
 	const active = activeWorkspace === row.workspace;
 
 	const href = links.href(
@@ -387,19 +402,10 @@ function TreeNode({
 			<div
 				className="coord-tree-row"
 				data-active={active ? "true" : undefined}
+				data-foldable={foldable ? "true" : undefined}
+				data-kind={isCoordinator ? "coordinator" : isSession ? "session" : "place"}
 				style={{ "--tree-depth": depth } as CSSProperties}
 			>
-				{foldable ? (
-					<button
-						aria-expanded={isOpen}
-						aria-label={row.name}
-						className="coord-tree-fold"
-						onClick={() => onToggle(row.workspace)}
-						type="button"
-					>
-						<KeyboardArrowDownIcon />
-					</button>
-				) : null}
 				<a
 					aria-current={active ? "page" : undefined}
 					className="coord-tree-link"
@@ -407,8 +413,8 @@ function TreeNode({
 					onClick={() => onNavigate?.()}
 				>
 					{isCoordinator ? (
-						<span className="coord-tree-icon">
-							<WorkspaceAvatar name={row.name} size={18} workspace={row.workspace} />
+						<span className="coord-tree-icon coord-tree-avatar">
+							<WorkspaceAvatar name={row.name} size={20} workspace={row.workspace} />
 						</span>
 					) : CustomIcon && railRow ? (
 						<span className="coord-tree-icon">
@@ -426,15 +432,30 @@ function TreeNode({
 						</span>
 					) : null}
 				</a>
+				{foldable ? (
+					<button
+						aria-expanded={isOpen}
+						aria-label={row.name}
+						className="coord-tree-fold"
+						onClick={(event) => {
+							event.stopPropagation();
+							onSetFold(row.workspace, !isOpen);
+						}}
+						type="button"
+					>
+						<KeyboardArrowDownIcon />
+					</button>
+				) : null}
 			</div>
 			{isOpen ? (
 				<ul className="coord-tree-list">
 					<TreeChildren
+						activeAncestors={activeAncestors}
 						activeWorkspace={activeWorkspace}
 						depth={depth + 1}
-						expanded={expanded}
+						folds={folds}
 						onNavigate={onNavigate}
-						onToggle={onToggle}
+						onSetFold={onSetFold}
 						path={path}
 						workspace={row.workspace}
 					/>

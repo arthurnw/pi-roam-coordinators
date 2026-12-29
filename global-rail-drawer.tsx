@@ -3,45 +3,55 @@
 // text inputs, and keyboard dismissal behave identically to the Coding app. Steps aside when CodingApp is active.
 
 import { Drawer, IconButton } from "@earendil-works/elanor-react";
-import type { WorkspaceId } from "@earendil-works/pi-roam/v1";
+import { PI_WORKSPACE, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { CodingApp } from "@earendil-works/pi-roam/v1/coding";
 import {
 	AddThing,
-	CallSplitIcon,
 	DockToRightIcon,
 	homePath,
 	MenuIcon,
-	useLinkHref,
+	navigate,
+	useLinks,
 	useMe,
 	useMessages,
 	useNarrowViewport,
 	usePageView,
 	useSheet,
+	useWorkspace,
 } from "@earendil-works/pi-roam/v1/web";
 import { TitleBarItem, usePhoneNavigation, useSharedPhoneBar } from "@earendil-works/pi-roam/v1/web/chrome";
-import { useDrawerSwipe } from "@earendil-works/pi-roam/v1/web/coding";
-import { useModalRouteView, useRoute } from "@earendil-works/pi-roam/v1/web/kit";
-import { type ReactNode, useCallback, useEffect, useMemo, useRef } from "react";
-import { CoordinatedWorkspace, CoordinatorApp } from "./contract.ts";
+import { type RailFootModel, RailFootView, useDrawerSwipe } from "@earendil-works/pi-roam/v1/web/coding";
+import { useDrawnPage, useModalRouteView, useRoute } from "@earendil-works/pi-roam/v1/web/kit";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { CoordinatedWorkspace } from "./contract.ts";
 import { usePiToMakeIn } from "./coordinators.ts";
 import { messages } from "./messages.ts";
 import { coordinatorPlugin } from "./plugin.ts";
 import { AllWorkspacesRailList, CoordinatorsRailList, RailModeToggle } from "./rail-lists.tsx";
 import { useRailMode } from "./rail-mode.ts";
+import { useWaiting } from "./waiting.ts";
 import "./rail-drawer.css";
 
 const DRAWER_SHEET = "coord-rail";
 const NEW_SHEET = "coord-rail-new";
+const INFO = ["info"] as const;
+const SETTINGS_FACE = { kind: "settings" } as const;
+const NOOP = () => {};
 
 /** Page-level hold mounting the global mobile rail drawer outside CodingApp. */
 export function GlobalRailDrawerHold() {
 	const narrow = useNarrowViewport();
 	const me = useMe();
-	const page = usePageView();
+	// Use useDrawnPage (as pi.chrome's Frame does) so transient "loading" states never unmount the active drawer
+	// and release its sheet.
+	const page = useDrawnPage(usePageView());
+	const [signedIn, setSignedIn] = useState(false);
+	if (!signedIn && me !== undefined) setSignedIn(true);
+
 	const inCoding = page.kind === "app" && page.app.id === CodingApp;
 	const bare = page.kind === "loading" || (page.kind === "app" && page.app.chrome === "app");
 
-	if (!narrow || !me || inCoding || bare) return null;
+	if (!narrow || !signedIn || inCoding || bare) return null;
 	return <ActiveMobileRailDrawer />;
 }
 
@@ -51,8 +61,12 @@ function ActiveMobileRailDrawer() {
 	const modal = useModalRouteView();
 	const sheet = useSheet();
 	const shared = useSharedPhoneBar();
-	const based = useLinkHref();
+	const links = useLinks();
+	const me = useMe();
 	const pi = usePiToMakeIn();
+	const piHold = useWorkspace(PI_WORKSPACE, INFO);
+	const piInfo = piHold.kind === "ready" ? piHold.held.data.info : undefined;
+	const waiting = useWaiting();
 	const [mode, setMode] = useRailMode("coordinators");
 
 	const drawerOpen = sheet.isOpen(DRAWER_SHEET);
@@ -62,21 +76,28 @@ function ActiveMobileRailDrawer() {
 	const openNew = useCallback(() => open(NEW_SHEET), [open]);
 
 	// Track the page's <main> element for swipe-to-open and touch-action styling.
+	// Only observe document mutations when <main> is missing or detached so live transcript/thread updates
+	// don't trigger unnecessary observer callbacks.
 	const mainRef = useRef<HTMLElement | null>(null);
 	useEffect(() => {
-		const sync = () => {
+		const attach = () => {
 			const el = document.querySelector("main");
 			if (mainRef.current && mainRef.current !== el) {
 				mainRef.current.removeAttribute("data-coordinator-mobile-swipe");
 			}
 			mainRef.current = el;
 			if (el) el.setAttribute("data-coordinator-mobile-swipe", "");
+			return el !== null;
 		};
-		sync();
-		const observer = new MutationObserver(sync);
-		observer.observe(document.body, { childList: true, subtree: true });
+		let observer: MutationObserver | undefined;
+		if (!attach()) {
+			observer = new MutationObserver(() => {
+				if (attach()) observer?.disconnect();
+			});
+			observer.observe(document.body, { childList: true, subtree: true });
+		}
 		return () => {
-			observer.disconnect();
+			observer?.disconnect();
 			mainRef.current?.removeAttribute("data-coordinator-mobile-swipe");
 			mainRef.current = null;
 		};
@@ -121,6 +142,41 @@ function ActiveMobileRailDrawer() {
 		[openDrawer, shared, t],
 	);
 
+	// Match pi.coding's mobile drawer footer (Pi mark for Home, Inbox, Settings ⚙).
+	const waitingCount = waiting.size;
+	const isPerson = me?.kind === "person";
+	const footModel = useMemo((): RailFootModel => {
+		const settings =
+			piInfo?.present === true
+				? {
+						pressed: false,
+						toggle: () => {
+							close();
+							links.open({ kind: "workspace", workspace: piInfo.workspace }, SETTINGS_FACE);
+						},
+					}
+				: undefined;
+		const inbox =
+			!isPerson || shared
+				? undefined
+				: {
+						pressed: false,
+						toggle: () => {
+							close();
+							navigate(homePath(["~inbox"], CodingApp));
+						},
+						label: waitingCount > 0 ? `Inbox (${waitingCount})` : "Inbox",
+						tip: "Inbox",
+						waiting: waitingCount > 0,
+					};
+		return {
+			frame: { kind: "drawer", close },
+			settings,
+			inbox,
+			things: { shown: "none", show: NOOP },
+		};
+	}, [close, isPerson, links, piInfo, shared, waitingCount]);
+
 	const belowBar = shared ? "coord-rail-below-bar" : undefined;
 
 	return (
@@ -131,8 +187,9 @@ function ActiveMobileRailDrawer() {
 				<TitleBarItem id={coordinatorPlugin.id("rail-open")}>{button}</TitleBarItem>
 			)}
 			<Drawer.Root
-				onOpenChange={(nextOpen) => {
-					if (!nextOpen) close();
+				onOpenChange={(nextOpen, details) => {
+					// Never dismiss when switching Coordinators | All shifts focus or unmounts a tab panel.
+					if (!nextOpen && details?.reason !== "focus-out") close();
 				}}
 				open={opening}
 				swipeDirection="left"
@@ -161,16 +218,7 @@ function ActiveMobileRailDrawer() {
 									/>
 								)}
 							</div>
-							<div className="coord-rail-foot">
-								<a className="coord-rail-foot-link" href={based(homePath([], CoordinatorApp))} onClick={close}>
-									<CallSplitIcon />
-									{t("all")}
-								</a>
-								<a className="coord-rail-foot-link" href={based(homePath([], CodingApp))} onClick={close}>
-									<DockToRightIcon />
-									{t("coding")}
-								</a>
-							</div>
+							<RailFootView model={footModel} />
 						</Drawer.Popup>
 					</Drawer.Viewport>
 				</Drawer.Portal>
