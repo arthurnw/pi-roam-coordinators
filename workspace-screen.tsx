@@ -28,13 +28,15 @@ import {
 	useThings,
 } from "@earendil-works/pi-roam/v1/web";
 import { SessionParts, type SessionSide, SessionSideProvider } from "@earendil-works/pi-roam/v1/web/transcript";
-import { useCallback, useId, useMemo, useState } from "react";
+import { useCallback, useId, useMemo, useRef, useState } from "react";
 import styles from "./app.module.css";
 import type { AvatarState } from "./avatars/state.ts";
 import { WorkspaceAvatar } from "./avatars/workspace-avatar.tsx";
 import { CoordinatorApp, type CoordinatorId, CoordinatorKind } from "./contract.ts";
 import { CoordinatorSidePane, type OpenSidePart, type SidePart } from "./coordinator-side.tsx";
 import { CornerAvatar, useMarkCoordinatorScreen } from "./corner-avatar.tsx";
+import "./hide-acks.css";
+import { useHideCoordinatorAcks } from "./hide-acks.ts";
 import { HoldState } from "./hold-state.tsx";
 import { messages } from "./messages.ts";
 import { COORDINATOR_READ, type CoordinatorHeld, Panel, PanelTabs } from "./panel.tsx";
@@ -247,17 +249,21 @@ function Chat({ held, route }: { readonly held: CoordinatorHeld; readonly route:
 	const { t } = useMessages(messages);
 	const { session } = held.data;
 	const chat = route.value.kind === "chat";
+	const hostRef = useRef<HTMLDivElement>(null);
+	useHideCoordinatorAcks(hostRef, session);
 	if (session === null) return <p className={styles.quiet}>{t("preparing")}</p>;
 	return (
-		<HostedView
-			onPiece={(piece, how) => {
-				// Its view keeps no piece of its own; one it moved to is the chat's, never the panel's.
-				if (chat && how === "push") route.go(CHAT, piece);
-			}}
-			piece={chat ? route.inner : NO_PIECE}
-			target={{ kind: "workspace", workspace: session }}
-			view={SessionView}
-		/>
+		<div className="coord-chat-host" data-coordinator-chat="" ref={hostRef}>
+			<HostedView
+				onPiece={(piece, how) => {
+					// Its view keeps no piece of its own; one it moved to is the chat's, never the panel's.
+					if (chat && how === "push") route.go(CHAT, piece);
+				}}
+				piece={chat ? route.inner : NO_PIECE}
+				target={{ kind: "workspace", workspace: session }}
+				view={SessionView}
+			/>
+		</div>
 	);
 }
 
