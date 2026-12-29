@@ -5,6 +5,7 @@ import { idOf, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { CallSplitIcon, useHeld, useThings } from "@earendil-works/pi-roam/v1/web";
 import type { RailRow } from "@earendil-works/pi-roam/v1/web/coding";
 import { CoordinatedWorkspace, CoordinatorExtras, CoordinatorKind } from "../contract.ts";
+import "./coding-rail.css";
 import { CoordinatorAvatar } from "./coordinator-avatar.tsx";
 
 const OWN = { kind: CoordinatorKind, from: "here" } as const;
@@ -47,11 +48,29 @@ export function WorkspaceAvatar({
 
 /**
  * Coding rail row icon for `CoordinatedWorkspace` place rows only (never child session/thread rows).
- * Preserves the rail's 20px icon slot and falls back to `CallSplitIcon` when unset or inert.
+ * Wraps the avatar/icon with `data-coordinator-rail-icon` so `coding-rail.css` keeps both the expand caret
+ * and avatar visible (including under `svx.look` and on touch viewports) and matches session-row typography.
  */
 export function CoordinatorRailIcon({ row }: { readonly row: RailRow }) {
 	if (row.kind !== "workspace" || row.workspaceKind !== CoordinatedWorkspace.name || row.presence.kind !== "present") {
-		return <CallSplitIcon />;
+		return (
+			<span data-coordinator-rail-icon="">
+				<CallSplitIcon />
+			</span>
+		);
 	}
-	return <WorkspaceAvatar name={row.name} size={20} workspace={row.workspace} />;
+	return <PresentCoordinatorRailIcon name={row.name} workspace={row.workspace} />;
+}
+
+function PresentCoordinatorRailIcon({ workspace, name }: { readonly workspace: WorkspaceId; readonly name: string }) {
+	const avatar = useWorkspaceAvatar(workspace);
+	return (
+		<span data-coordinator-rail-icon="" data-has-avatar={avatar ? "true" : undefined}>
+			{avatar ? (
+				<CoordinatorAvatar avatar={avatar} name={name} size={20} state="idle" track={false} />
+			) : (
+				<CallSplitIcon />
+			)}
+		</span>
+	);
 }
