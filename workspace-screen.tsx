@@ -4,7 +4,7 @@
 // Settings face of the workspace or of a thing in it shows in the app too, under its way back.
 
 import { Button, IconButton, Tabs } from "@earendil-works/elanor-react";
-import { idOf, type SessionId, type ViewId, type WorkspaceId } from "@earendil-works/pi-roam/v1";
+import { idOf, type SessionId, type ThingId, type ViewId, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { SessionView } from "@earendil-works/pi-roam/v1/transcript";
 import {
 	Apps,
@@ -16,6 +16,7 @@ import {
 	PersonAddIcon,
 	Settings,
 	SettingsIcon,
+	type SidePartToken,
 	type Target,
 	TitleRow,
 	useLinks,
@@ -26,11 +27,13 @@ import {
 	useThing,
 	useThings,
 } from "@earendil-works/pi-roam/v1/web";
-import { useCallback, useMemo } from "react";
+import { SessionParts, type SessionSide, SessionSideProvider } from "@earendil-works/pi-roam/v1/web/transcript";
+import { useCallback, useId, useMemo, useState } from "react";
 import styles from "./app.module.css";
 import type { AvatarState } from "./avatars/state.ts";
 import { WorkspaceAvatar } from "./avatars/workspace-avatar.tsx";
 import { CoordinatorApp, type CoordinatorId, CoordinatorKind } from "./contract.ts";
+import { CoordinatorSidePane, type OpenSidePart, type SidePart } from "./coordinator-side.tsx";
 import { CornerAvatar, useMarkCoordinatorScreen } from "./corner-avatar.tsx";
 import { HoldState } from "./hold-state.tsx";
 import { messages } from "./messages.ts";
@@ -87,6 +90,50 @@ function Ready({
 	const shown = useMemo(() => shownAt(route.value, focus, own), [route.value, focus, own]);
 	const threads = useThreads(workspace, held);
 	const links = useLinks();
+	const area = useId();
+	const parts = useRegistry(SessionParts);
+	const [openSide, setOpenSide] = useState<OpenSidePart | null>(null);
+	const resetKey = `${workspace}/${own ?? ""}/${shownKeyOf(shown)}`;
+	const [lastResetKey, setLastResetKey] = useState(resetKey);
+	if (lastResetKey !== resetKey) {
+		setLastResetKey(resetKey);
+		if (openSide !== null) setOpenSide(null);
+	}
+	const side = useMemo<SessionSide>(
+		() => ({
+			area,
+			open: (target: SidePartToken<unknown> | ThingId, value?: unknown) => {
+				if (typeof target === "string") {
+					setOpenSide(null);
+					links.open({ kind: "thing", workspace: own ?? workspace, thing: target });
+					return;
+				}
+				const entry = parts?.find(
+					(candidate): candidate is SidePart => candidate.slot === "side" && candidate.part === target.part,
+				);
+				if (entry === undefined) return;
+				setOpenSide({ part: entry.part, piece: value === undefined ? NO_PIECE : entry.pieceOf(value) });
+			},
+		}),
+		[area, links, own, parts, workspace],
+	);
+	const sideEntry =
+		openSide === null
+			? undefined
+			: parts?.find(
+					(candidate): candidate is SidePart => candidate.slot === "side" && candidate.part === openSide.part,
+				);
+	const sidePane =
+		openSide !== null && own !== null && sideEntry !== undefined ? (
+			<CoordinatorSidePane
+				entry={sideEntry}
+				key={sideEntry.part}
+				onClose={() => setOpenSide(null)}
+				onPiece={(piece) => setOpenSide((current) => (current === null ? null : { ...current, piece }))}
+				piece={openSide.piece}
+				session={own}
+			/>
+		) : null;
 	const settings =
 		held.can.configure === undefined
 			? undefined
@@ -111,52 +158,80 @@ function Ready({
 	const avatarState: AvatarState = waiting > 0 ? "waiting" : working > 0 ? "working" : unread > 0 ? "unread" : "idle";
 	if (!narrow)
 		return (
-			<div className={styles.screen} data-coordinator-screen={workspace}>
-				{title}
-				<div className={styles.columns}>
-					<div className={styles.main}>
-						<div className={styles.chat}>
-							{fresh ? <FirstWords /> : null}
-							{chat}
+			<SessionSideProvider value={side}>
+				<div className={styles.screen} data-coordinator-screen={workspace}>
+					{title}
+					<div className={styles.columns}>
+						<div className={styles.main}>
+							<div className={styles.chat}>
+								{fresh ? <FirstWords /> : null}
+								{chat}
+							</div>
 						</div>
+						<div className={styles.side}>{sidePane ?? panel}</div>
 					</div>
-					<div className={styles.side}>{panel}</div>
+					<CornerAvatar coordinator={coordinator} name={name} session={own} state={avatarState} />
 				</div>
-				<CornerAvatar coordinator={coordinator} name={name} session={own} state={avatarState} />
-			</div>
+			</SessionSideProvider>
+		);
+	if (sidePane !== null)
+		return (
+			<SessionSideProvider value={side}>
+				<div className={styles.screen} data-coordinator-screen={workspace}>
+					{sidePane}
+				</div>
+			</SessionSideProvider>
 		);
 	if (!isTab(shown))
 		return (
-			<div className={styles.screen} data-coordinator-screen={workspace}>
-				{panel}
-				{shown.kind === "thread" ? (
-					<CornerAvatar coordinator={coordinator} name={name} session={shown.session} state={avatarState} />
-				) : null}
-			</div>
+			<SessionSideProvider value={side}>
+				<div className={styles.screen} data-coordinator-screen={workspace}>
+					{panel}
+					{shown.kind === "thread" ? (
+						<CornerAvatar coordinator={coordinator} name={name} session={shown.session} state={avatarState} />
+					) : null}
+				</div>
+			</SessionSideProvider>
 		);
 	const phoneTabs = hasScratchpad ? PHONE_TABS_WITH_SCRATCHPAD : PHONE_TABS;
 	const phoneTab = shown.kind === "scratchpad" && !hasScratchpad ? "threads" : shown.kind;
 	return (
-		<div className={styles.screen} data-coordinator-screen={workspace}>
-			{title}
-			<Tabs.Root className={styles.phone} value={phoneTab}>
-				<PanelTabs tabs={phoneTabs} waiting={waiting} workspace={workspace} />
-				{/* One panel, its content the tab's: a panel per tab lingers a frame beside the next, which jumps. */}
-				<Tabs.Panel
-					className={
-						phoneTab === "chat" ? styles.chat : phoneTab === "scratchpad" ? styles.scratchpadBody : styles.body
-					}
-					value={phoneTab}
-				>
-					{phoneTab === "chat" && fresh ? <FirstWords /> : null}
-					{phoneTab === "chat" ? chat : panel}
-				</Tabs.Panel>
-			</Tabs.Root>
-			{phoneTab === "chat" ? (
-				<CornerAvatar coordinator={coordinator} name={name} session={own} state={avatarState} />
-			) : null}
-		</div>
+		<SessionSideProvider value={side}>
+			<div className={styles.screen} data-coordinator-screen={workspace}>
+				{title}
+				<Tabs.Root className={styles.phone} value={phoneTab}>
+					<PanelTabs tabs={phoneTabs} waiting={waiting} workspace={workspace} />
+					{/* One panel, its content the tab's: a panel per tab lingers a frame beside the next, which jumps. */}
+					<Tabs.Panel
+						className={
+							phoneTab === "chat" ? styles.chat : phoneTab === "scratchpad" ? styles.scratchpadBody : styles.body
+						}
+						value={phoneTab}
+					>
+						{phoneTab === "chat" && fresh ? <FirstWords /> : null}
+						{phoneTab === "chat" ? chat : panel}
+					</Tabs.Panel>
+				</Tabs.Root>
+				{phoneTab === "chat" ? (
+					<CornerAvatar coordinator={coordinator} name={name} session={own} state={avatarState} />
+				) : null}
+			</div>
+		</SessionSideProvider>
 	);
+}
+
+/** Stable key of `shown`, used to close an opened coordinator side pane when the user navigates elsewhere. */
+function shownKeyOf(shown: Shown): string {
+	switch (shown.kind) {
+		case "thread":
+			return `thread:${shown.session}`;
+		case "target":
+			return shown.target.kind === "thing"
+				? `thing:${shown.target.workspace}/${shown.target.thing}`
+				: `workspace:${shown.target.workspace}`;
+		default:
+			return shown.kind;
+	}
 }
 
 const PHONE_TABS = ["chat", "threads", "context"] as const;
