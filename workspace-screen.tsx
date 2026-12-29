@@ -9,7 +9,6 @@ import { SessionView } from "@earendil-works/pi-roam/v1/transcript";
 import {
 	Apps,
 	ArrowBackIcon,
-	CallSplitIcon,
 	HostedView,
 	homePath,
 	ManageDialog,
@@ -30,6 +29,7 @@ import {
 import { useCallback, useMemo } from "react";
 import styles from "./app.module.css";
 import type { AvatarState } from "./avatars/state.ts";
+import { WorkspaceAvatar } from "./avatars/workspace-avatar.tsx";
 import { CoordinatorApp, type CoordinatorId, CoordinatorKind } from "./contract.ts";
 import { CornerAvatar, useMarkCoordinatorScreen } from "./corner-avatar.tsx";
 import { HoldState } from "./hold-state.tsx";
@@ -79,7 +79,6 @@ function Ready({
 	held,
 	coordinator,
 }: WorkspaceScreenProps & { readonly held: CoordinatorHeld; readonly coordinator: CoordinatorId }) {
-	const { t } = useMessages(messages);
 	const narrow = useNarrowViewport();
 	const hasScratchpad = useScratchpadPart() !== undefined;
 	useMarkCoordinatorScreen();
@@ -106,7 +105,6 @@ function Ready({
 				{title}
 				<div className={styles.columns}>
 					<div className={styles.main}>
-						<h3 className={styles.chatHead}>{t("coordinator")}</h3>
 						<div className={styles.chat}>
 							{fresh ? <FirstWords /> : null}
 							{chat}
@@ -243,7 +241,7 @@ function Title({
 						href={homePath([], CoordinatorApp)}
 						title={t("all")}
 					>
-						<CallSplitIcon />
+						<WorkspaceAvatar className={styles.titleAvatar} name={name} size={24} workspace={workspace} />
 					</a>
 				}
 				name={name}

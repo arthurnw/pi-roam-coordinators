@@ -49,18 +49,6 @@ a.goal:hover {
 	flex-direction: column;
 }
 
-/* Matches the panel header's height so the two columns align cleanly without a dividing line. */
-.chatHead {
-	flex: none;
-	display: flex;
-	align-items: center;
-	block-size: var(--head);
-	margin: 0;
-	padding-inline: var(--edge);
-	color: var(--semantic-color-text-secondary);
-	font: var(--semantic-typography-ui-primary);
-}
-
 .first {
 	margin: 0;
 	padding: var(--semantic-dimension-space-padding-large) var(--edge);
@@ -200,8 +188,9 @@ a.goal:hover {
 .heading {
 	margin: 0 0 var(--semantic-dimension-space-gap-xx-small);
 	padding: var(--semantic-dimension-space-padding-xx-small) var(--semantic-dimension-space-padding-medium);
-	font: var(--semantic-typography-ui-primary);
-	font-weight: 600;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+	font-weight: 500;
 }
 
 .count {
@@ -490,10 +479,22 @@ a.goal:hover {
 
 .all {
 	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: var(--semantic-dimension-radius-small);
 	color: var(--semantic-color-icon-secondary);
 }
 
-.all svg {
+.all:focus-visible {
+	outline: var(--semantic-dimension-border-width-focus-halo) solid var(--semantic-color-focus-halo);
+	outline-offset: 2px;
+}
+
+.titleAvatar {
+	flex: none;
+}
+
+.all > svg:not(.titleAvatar) {
 	inline-size: var(--semantic-dimension-size-icon);
 	block-size: var(--semantic-dimension-size-icon);
 }
