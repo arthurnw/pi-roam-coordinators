@@ -416,6 +416,7 @@ function BulkDock({
 					) : null}
 				</div>
 				<Button
+					className={styles.bulkDone}
 					data-coordinator-bulk-done=""
 					density="compact"
 					disabled={pending}
@@ -484,10 +485,11 @@ function BulkDock({
 					) : null}
 					{canArchive ? (
 						<Button
+							className={styles.bulkArchive}
 							data-coordinator-bulk-archive=""
 							density="compact"
 							disabled={pending || selectedCount === 0}
-							hierarchy="tertiary"
+							hierarchy="secondary"
 							iconStart={<ArchiveIcon />}
 							onClick={onArchiveClick}
 							semantic="negative"

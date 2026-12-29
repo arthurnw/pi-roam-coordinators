@@ -244,9 +244,13 @@ a.goal:hover {
 .bulkMeta {
 	display: inline-flex;
 	align-items: center;
-	gap: var(--semantic-dimension-space-gap-x-small);
+	gap: var(--semantic-dimension-space-gap-small);
 	min-inline-size: 0;
 	white-space: nowrap;
+}
+
+.bulkDone {
+	margin-inline-end: calc(-1 * var(--semantic-dimension-space-padding-x-small));
 }
 
 .bulkCount {
@@ -255,7 +259,7 @@ a.goal:hover {
 	font-weight: 600;
 }
 
-/* Bottom-docked bulk action bar: stays anchored at the panel's lower edge without shifting the thread list above. */
+/* Bottom-docked bulk action bar: balanced padding and separation so destructive Archive sits away from safe actions. */
 .bulkDock {
 	position: sticky;
 	inset-block-end: 0;
@@ -263,8 +267,8 @@ a.goal:hover {
 	flex: none;
 	display: flex;
 	flex-direction: column;
-	gap: var(--semantic-dimension-space-gap-x-small);
-	padding: var(--semantic-dimension-space-padding-small) var(--panel-edge);
+	gap: var(--semantic-dimension-space-gap-small);
+	padding: var(--semantic-dimension-space-padding-medium) var(--panel-edge);
 	background: var(--semantic-color-background-surface);
 	border-block-start: var(--semantic-dimension-border-width-default) solid
 		color-mix(in srgb, var(--semantic-color-border-secondary) 55%, transparent);
@@ -275,6 +279,10 @@ a.goal:hover {
 	flex-wrap: wrap;
 	align-items: center;
 	gap: var(--semantic-dimension-space-gap-x-small);
+}
+
+.bulkArchive {
+	margin-inline-start: auto;
 }
 
 .bulkConfirm {
@@ -344,6 +352,7 @@ a.goal:hover {
 	flex-wrap: wrap;
 	justify-content: flex-end;
 	gap: var(--semantic-dimension-space-gap-xx-small);
+	margin-inline-end: calc(-1 * var(--semantic-dimension-space-padding-x-small));
 }
 
 .headingAct {
