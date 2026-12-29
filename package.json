@@ -19,6 +19,9 @@
 	"engines": {
 		"node": ">=26.15.1"
 	},
+	"dependencies": {
+		"anw-rail": "file:vendor/anw-rail-0.1.0.tgz"
+	},
 	"peerDependencies": {
 		"@earendil-works/pi-roam": "^1.12.0"
 	},

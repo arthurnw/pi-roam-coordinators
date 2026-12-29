@@ -1,0 +1,110 @@
+/* Styles for the Coordinators mode list and coordinator avatar rows inside `anw.rail`. */
+
+.coord-rail-list {
+	display: flex;
+	flex-direction: column;
+	gap: 1px;
+	padding-block: 2px;
+}
+
+.coord-rail-item {
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-small);
+	padding: var(--semantic-dimension-space-padding-x-small) var(--semantic-dimension-space-padding-small);
+	border-radius: var(--semantic-dimension-radius-small);
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-secondary);
+	text-decoration: none;
+	min-block-size: 2rem;
+}
+
+@media (width < 48rem) {
+	.coord-rail-item {
+		font: var(--semantic-typography-ui-primary);
+		min-block-size: 2.25rem;
+	}
+}
+
+.coord-rail-item:hover {
+	background: var(--semantic-color-background-fill-ghost-neutral-hover);
+}
+
+.coord-rail-item[data-active="true"] {
+	background: var(--semantic-color-background-fill-ghost-neutral-active);
+	font-weight: 600;
+}
+
+.coord-rail-item:focus-visible {
+	outline: var(--semantic-dimension-border-width-focus-halo) solid var(--semantic-color-focus-halo);
+	outline-offset: 0;
+}
+
+.coord-rail-avatar {
+	flex: none;
+	display: grid;
+	place-items: center;
+	inline-size: 1.5rem;
+	block-size: 1.5rem;
+	color: var(--semantic-color-icon-secondary);
+}
+
+.coord-rail-avatar > svg:not(.coord-rail-avatar-graphic) {
+	inline-size: var(--semantic-dimension-size-icon-small);
+	block-size: var(--semantic-dimension-size-icon-small);
+}
+
+.coord-rail-words {
+	flex: 1;
+	min-inline-size: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 1px;
+}
+
+.coord-rail-name {
+	min-inline-size: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.coord-rail-sub {
+	min-inline-size: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+	font-weight: 400;
+}
+
+.coord-rail-sub > * + *::before {
+	content: "·";
+	margin-inline: var(--semantic-dimension-space-gap-x-small);
+	color: var(--semantic-color-text-secondary);
+	font-weight: 400;
+}
+
+.coord-rail-waits {
+	color: var(--semantic-color-text-primary);
+	font-weight: 600;
+}
+
+.coord-rail-works {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-x-small);
+}
+
+.coord-rail-empty {
+	padding: var(--semantic-dimension-space-padding-medium) var(--semantic-dimension-space-padding-small);
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+/* Keep 20px coordinator avatar graphic crisp inside anw.rail's tree icon slot. */
+.coord-rail-tree-row .anw-rail-icon > .coord-rail-tree-avatar {
+	inline-size: 1.25rem;
+	block-size: 1.25rem;
+}

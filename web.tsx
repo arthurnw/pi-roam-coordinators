@@ -1,6 +1,6 @@
 // The coordinator plugin on the page: the coordinated workspace's look and make form, the Coordinator's Settings part
 // (its goal and limit), the app (a chat beside its threads, or at home the reader's coordinators), its tile on Home,
-// how reports and the agents' tools look in a transcript, and the plugin's texts.
+// its `anw.rail` mode and row customizations, how reports and the agents' tools look in a transcript, and its texts.
 
 import { defineFacet, sessionOf, Translations, Workspace, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
@@ -16,15 +16,14 @@ import {
 	useHost,
 	workspacePage,
 } from "@earendil-works/pi-roam/v1/web";
-import { CodingRailActions, CodingRailRows, CodingRailSections } from "@earendil-works/pi-roam/v1/web/coding";
 import { switchesPage } from "@earendil-works/pi-roam/v1/web/harness";
 import { homePart } from "@earendil-works/pi-roam/v1/web/home";
 import { entryRenderer, SessionParts } from "@earendil-works/pi-roam/v1/web/transcript";
+import { RailModes, RailRowActions, RailRowCustomizers } from "anw-rail/contract.web";
 import { useEffect } from "react";
 import { CoordinatorAppView } from "./app.tsx";
 import { CoordinatorRailIcon } from "./avatars/workspace-avatar.tsx";
 import { coordinatorCards } from "./cards.ts";
-import { CodingRailModeSection } from "./coding-rail-toggle.tsx";
 import {
 	COORDINATOR_SWITCHES,
 	CoordinatedWorkspace,
@@ -33,8 +32,8 @@ import {
 	CoordinatorToolsKind,
 	ReportEntry,
 } from "./contract.ts";
+import { CoordinatorsRailList } from "./coordinators-rail-mode.tsx";
 import { SessionCornerAvatarHold } from "./corner-avatar.tsx";
-import { GlobalRailDrawerHold } from "./global-rail-drawer.tsx";
 import { CoordinatorTile } from "./home-tile.tsx";
 import { CoordinatorMake } from "./make.tsx";
 import { messages } from "./messages.ts";
@@ -87,7 +86,6 @@ export default defineFacet((_host, self) => {
 	self.contribute(Translations, messages.translations);
 	pageHold(self, PromoteHold);
 	pageHold(self, SessionCornerAvatarHold);
-	pageHold(self, GlobalRailDrawerHold);
 	self.contribute(PluginTexts, [
 		{
 			locale: "de",
@@ -133,30 +131,37 @@ export default defineFacet((_host, self) => {
 	self.contribute(SessionParts, [
 		{ slot: "header", part: coordinatorPlugin.id("thread-head"), component: ThreadHeadItem },
 	]);
-	self.contribute(CodingRailRows, [
+	self.contribute(RailModes, [
+		{
+			id: "coordinators",
+			label: messages.message("coordinators"),
+			order: 10,
+			defaultForApps: [CoordinatorApp],
+			component: CoordinatorsRailList,
+			onNew: {
+				label: messages.message("newCoordinator"),
+				workspaceKind: CoordinatedWorkspace.name,
+			},
+		},
+	]);
+	self.contribute(RailRowCustomizers, [
 		{
 			kind: CoordinatedWorkspace.name,
 			icon: CoordinatorRailIcon,
+			app: CoordinatorApp,
+			autoExpandActive: false,
+			rowClass: "coord-rail-tree-row",
 		},
 	]);
-	self.contribute(CodingRailSections, [
-		{
-			part: coordinatorPlugin.id("rail-mode"),
-			slot: "header",
-			order: 0,
-			component: CodingRailModeSection,
-		},
-	]);
-	self.contribute(CodingRailActions, [
+	self.contribute(RailRowActions, [
 		{
 			id: coordinatorPlugin.id("promote"),
 			title: messages.message("promoteToCoordinator"),
 			icon: CallSplitIcon,
 			order: 72,
-			appliesTo: (row) =>
-				row.kind === "workspace" && row.workspaceKind === SessionWorkspace.name && row.path.length >= 2,
+			appliesTo: (row) => row.workspaceKind === SessionWorkspace.name && row.path.length >= 2,
 			run: async (row, _ctx, links) => {
-				if (row.kind !== "workspace" || row.path.length < 2) return;
+				if (row.path.length < 2) return;
 				const parent = row.path[row.path.length - 2]!;
 				for (const fn of promoteListeners) {
 					fn({ parent, session: row.workspace, name: row.name, open: links.open });

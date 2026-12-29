@@ -1,12 +1,10 @@
 // Renders a coordinated workspace's configured avatar (from CoordinatorExtras), falling back to CallSplitIcon
-// when no avatar is set or while loading. Used in Coordinator home rows and Coding rail place rows.
+// when no avatar is set or while loading. Used in Coordinator home rows and `anw.rail` rows.
 
 import { idOf, type WorkspaceId } from "@earendil-works/pi-roam/v1";
-import { CallSplitIcon, createPortal, useHeld, useThings } from "@earendil-works/pi-roam/v1/web";
-import type { RailRow } from "@earendil-works/pi-roam/v1/web/coding";
-import { useLayoutEffect, useRef, useState } from "react";
-import { CoordinatedWorkspace, CoordinatorExtras, CoordinatorKind } from "../contract.ts";
-import "./coding-rail.css";
+import { CallSplitIcon, useHeld, useThings } from "@earendil-works/pi-roam/v1/web";
+import type { RailRowContext } from "anw-rail/contract.web";
+import { CoordinatorExtras, CoordinatorKind } from "../contract.ts";
 import { CoordinatorAvatar } from "./coordinator-avatar.tsx";
 
 const OWN = { kind: CoordinatorKind, from: "here" } as const;
@@ -47,60 +45,7 @@ export function WorkspaceAvatar({
 	);
 }
 
-/**
- * Coding rail row icon for `CoordinatedWorkspace` place rows only (never child session/thread rows).
- * When rendered inside a rail row's fold button, portals the avatar into the sibling `[data-coding-row]` link
- * so the avatar leads the coordinator name (and opens the coordinator on click) while the expand/collapse caret
- * stays on the right side of the name. Outside a fold button (e.g. mobile RowSheet header), renders inline.
- */
-export function CoordinatorRailIcon({ row }: { readonly row: RailRow }) {
-	if (row.kind !== "workspace" || row.workspaceKind !== CoordinatedWorkspace.name || row.presence.kind !== "present") {
-		return (
-			<span data-coordinator-rail-icon="">
-				<CallSplitIcon />
-			</span>
-		);
-	}
-	return <PresentCoordinatorRailIcon name={row.name} workspace={row.workspace} />;
-}
-
-function PresentCoordinatorRailIcon({ workspace, name }: { readonly workspace: WorkspaceId; readonly name: string }) {
-	const avatar = useWorkspaceAvatar(workspace);
-	const markerRef = useRef<HTMLSpanElement>(null);
-	const [linkTarget, setLinkTarget] = useState<Element | null>(null);
-
-	useLayoutEffect(() => {
-		const marker = markerRef.current;
-		if (!marker) return;
-		const fold = marker.closest("[data-coding-fold]");
-		if (!fold) {
-			setLinkTarget(null);
-			return;
-		}
-		const link =
-			fold.parentElement?.querySelector(`:scope > [data-coding-row="${workspace}"]`) ??
-			fold.parentElement?.querySelector(":scope > [data-coding-row]") ??
-			null;
-		setLinkTarget(link);
-	}, [workspace]);
-
-	const graphic = avatar ? (
-		<CoordinatorAvatar avatar={avatar} name={name} size={20} state="idle" track={false} />
-	) : (
-		<CallSplitIcon />
-	);
-	const activeTarget = linkTarget?.isConnected ? linkTarget : null;
-
-	return (
-		<span data-coordinator-rail-icon="" data-has-avatar={avatar ? "true" : undefined} ref={markerRef}>
-			{activeTarget
-				? createPortal(
-						<span data-coordinator-rail-avatar="" data-has-avatar={avatar ? "true" : undefined}>
-							{graphic}
-						</span>,
-						activeTarget,
-					)
-				: graphic}
-		</span>
-	);
+/** Leading 20px avatar for `CoordinatedWorkspace` rows in `anw.rail`. */
+export function CoordinatorRailIcon({ row }: { readonly row: RailRowContext }) {
+	return <WorkspaceAvatar className="coord-rail-tree-avatar" name={row.name} size={20} workspace={row.workspace} />;
 }
