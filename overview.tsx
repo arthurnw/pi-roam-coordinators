@@ -3,8 +3,8 @@
 // and when it was last active. What a thread asks the reader shows under its row, answered there without opening it.
 //
 // Supports 1-click group quick actions (Resolve all, Mark all read) and a zero-jump bulk-select mode:
-// a single fixed-height toolbar nested below the tab bar toggles Select ↔ Done in place, checkboxes swap directly into
-// the existing leading status-mark column, and bulk actions (Resolve, Reopen, Mark read, Archive) dock at the bottom.
+// a quiet Select button sits on the first visible group heading (zero wasted vertical space), checkboxes swap directly
+// into the existing leading status-mark column, and all Select controls + actions dock at the bottom.
 
 import { Button, Checkbox, Collapsible, EmptyState, IconButton } from "@earendil-works/elanor-react";
 import { MyMarks, type RequestView, type SessionId, type WorkspaceId } from "@earendil-works/pi-roam/v1";
@@ -189,71 +189,20 @@ export function Overview({
 		runBulk((ctx) => archiveThreads(move, sessions, ctx), true);
 	};
 
+	const nonEmptyGroups = GROUPS.filter((group) => threads.groups.get(group)!.length > 0);
+	const firstGroup = nonEmptyGroups[0];
+
 	return (
 		<div className={styles.overviewWrap} data-coordinator-overview="">
-			<div className={styles.threadsBar} data-coordinator-threads-bar="" data-selecting={selecting ? "" : undefined}>
-				{selecting ? (
-					<>
-						<div className={styles.bulkMeta}>
-							<span className={styles.bulkCount} data-coordinator-bulk-count="">
-								{t("selectedCount", summary.selected.length)}
-							</span>
-							{!allVisibleSelected ? (
-								<Button
-									className={styles.barAct}
-									data-coordinator-bulk-select-all=""
-									density="compact"
-									disabled={bulkAction.pending}
-									hierarchy="tertiary"
-									onClick={selectAllVisible}
-								>
-									{t("selectAll")}
-								</Button>
-							) : null}
-							{summary.selected.length > 0 ? (
-								<Button
-									className={styles.barAct}
-									data-coordinator-bulk-clear=""
-									density="compact"
-									disabled={bulkAction.pending}
-									hierarchy="tertiary"
-									onClick={clearSelection}
-								>
-									{t("clearSelection")}
-								</Button>
-							) : null}
-						</div>
-						<Button
-							data-coordinator-bulk-done=""
-							density="compact"
-							disabled={bulkAction.pending}
-							hierarchy="tertiary"
-							onClick={exitSelect}
-						>
-							{t("done")}
-						</Button>
-					</>
-				) : (
-					<Button
-						className={styles.selectTrigger}
-						data-coordinator-select=""
-						density="compact"
-						hierarchy="tertiary"
-						onClick={() => setSelecting(true)}
-					>
-						{t("select")}
-					</Button>
-				)}
-			</div>
 			{bulkAction.error ? (
 				<div className={styles.bulkError}>
 					<ErrorLine text={bulkAction.error} />
 				</div>
 			) : null}
 			<div className={styles.groups}>
-				{GROUPS.map((group) => {
+				{nonEmptyGroups.map((group) => {
 					const rows = threads.groups.get(group)!;
-					if (rows.length === 0) return null;
+					const isFirst = group === firstGroup;
 					const unreadRows = rows.filter(isUnreadThread);
 					const allGroupSelected = selecting && rows.every((row) => selected.has(row.session));
 					const showQuickResolve =
@@ -262,6 +211,7 @@ export function Overview({
 						!selecting &&
 						marks !== undefined &&
 						((group === "resolved" && unreadRows.length > 0) || (group === "unread" && unreadRows.length >= 2));
+					const showSelectTrigger = !selecting && isFirst;
 
 					const headingActions = selecting ? (
 						<div className={styles.headingActs} key="select-acts">
@@ -277,7 +227,7 @@ export function Overview({
 								{allGroupSelected ? t("deselect") : t("selectAll")}
 							</Button>
 						</div>
-					) : showQuickResolve || showQuickMarkRead ? (
+					) : showQuickResolve || showQuickMarkRead || showSelectTrigger ? (
 						<div className={styles.headingActs} key="quick-acts">
 							{showQuickMarkRead && marks !== undefined ? (
 								<Button
@@ -310,6 +260,18 @@ export function Overview({
 									}
 								>
 									{t("resolveAll")}
+								</Button>
+							) : null}
+							{showSelectTrigger ? (
+								<Button
+									className={styles.headingAct}
+									data-coordinator-select=""
+									density="compact"
+									disabled={bulkAction.pending}
+									hierarchy="tertiary"
+									onClick={() => setSelecting(true)}
+								>
+									{t("select")}
 								</Button>
 							) : null}
 						</div>
@@ -353,6 +315,7 @@ export function Overview({
 			</div>
 			{selecting ? (
 				<BulkDock
+					allVisibleSelected={allVisibleSelected}
 					canArchive={move !== undefined}
 					canMarkRead={marks !== undefined}
 					canResolve={resolve !== undefined}
@@ -360,9 +323,12 @@ export function Overview({
 					onArchiveClick={() => setConfirmArchive(true)}
 					onArchiveConfirm={runArchiveSelected}
 					onCancelArchive={() => setConfirmArchive(false)}
+					onClear={clearSelection}
+					onDone={exitSelect}
 					onMarkRead={runMarkReadSelected}
 					onReopen={runReopenSelected}
 					onResolve={runResolveSelected}
+					onSelectAll={selectAllVisible}
 					pending={bulkAction.pending}
 					readableCount={summary.readable.length}
 					reopenableCount={summary.reopenable.length}
@@ -374,9 +340,10 @@ export function Overview({
 	);
 }
 
-/** Bottom-docked action bar shown while in Select mode so the top of the thread list never jumps. */
+/** Bottom-docked selection bar shown while in Select mode so the thread list above never shifts. */
 function BulkDock({
 	selectedCount,
+	allVisibleSelected,
 	resolvableCount,
 	reopenableCount,
 	readableCount,
@@ -385,6 +352,9 @@ function BulkDock({
 	canArchive,
 	confirmArchive,
 	pending,
+	onSelectAll,
+	onClear,
+	onDone,
 	onResolve,
 	onReopen,
 	onMarkRead,
@@ -393,6 +363,7 @@ function BulkDock({
 	onCancelArchive,
 }: {
 	readonly selectedCount: number;
+	readonly allVisibleSelected: boolean;
 	readonly resolvableCount: number;
 	readonly reopenableCount: number;
 	readonly readableCount: number;
@@ -401,6 +372,9 @@ function BulkDock({
 	readonly canArchive: boolean;
 	readonly confirmArchive: boolean;
 	readonly pending: boolean;
+	readonly onSelectAll: () => void;
+	readonly onClear: () => void;
+	readonly onDone: () => void;
 	readonly onResolve: () => void;
 	readonly onReopen: () => void;
 	readonly onMarkRead: () => void;
@@ -411,6 +385,46 @@ function BulkDock({
 	const { t } = useMessages(messages);
 	return (
 		<div className={styles.bulkDock} data-coordinator-bulk-bar="">
+			<div className={styles.bulkTop}>
+				<div className={styles.bulkMeta}>
+					<span className={styles.bulkCount} data-coordinator-bulk-count="">
+						{t("selectedCount", selectedCount)}
+					</span>
+					{!allVisibleSelected ? (
+						<Button
+							className={styles.barAct}
+							data-coordinator-bulk-select-all=""
+							density="compact"
+							disabled={pending}
+							hierarchy="tertiary"
+							onClick={onSelectAll}
+						>
+							{t("selectAll")}
+						</Button>
+					) : null}
+					{selectedCount > 0 ? (
+						<Button
+							className={styles.barAct}
+							data-coordinator-bulk-clear=""
+							density="compact"
+							disabled={pending}
+							hierarchy="tertiary"
+							onClick={onClear}
+						>
+							{t("clearSelection")}
+						</Button>
+					) : null}
+				</div>
+				<Button
+					data-coordinator-bulk-done=""
+					density="compact"
+					disabled={pending}
+					hierarchy="tertiary"
+					onClick={onDone}
+				>
+					{t("done")}
+				</Button>
+			</div>
 			{confirmArchive ? (
 				<div className={styles.bulkConfirm} data-coordinator-bulk-confirm="" role="alert">
 					<span className={styles.bulkConfirmText}>{t("archiveConfirm", selectedCount)}</span>

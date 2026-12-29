@@ -225,39 +225,20 @@ a.goal:hover {
 	min-block-size: 100%;
 }
 
-/* Single fixed-height utility bar nested below the tab list: Select at rest, selection count + Done in Select mode.
- * Keeping identical height in both states ensures toggling Select causes zero vertical layout jump. */
-.threadsBar {
-	position: sticky;
-	inset-block-start: 0;
-	z-index: 2;
-	flex: none;
-	display: flex;
-	align-items: center;
-	justify-content: flex-end;
-	gap: var(--semantic-dimension-space-gap-small);
-	block-size: 2.5rem;
-	box-sizing: border-box;
-	padding-inline: var(--panel-edge);
-	background: var(--semantic-color-background-surface);
-	border-block-end: var(--semantic-dimension-border-width-default) solid transparent;
-	transition: border-color var(--semantic-transition-feedback-duration, 100ms) ease;
-}
-
-.threadsBar[data-selecting] {
-	justify-content: space-between;
-	border-block-end-color: color-mix(in srgb, var(--semantic-color-border-secondary) 45%, transparent);
-}
-
-.selectTrigger,
 .barAct {
 	color: var(--semantic-color-text-secondary);
 	font: var(--semantic-typography-ui-secondary);
 }
 
-.selectTrigger:hover,
 .barAct:hover {
 	color: var(--semantic-color-text-primary);
+}
+
+.bulkTop {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--semantic-dimension-space-gap-small);
 }
 
 .bulkMeta {
@@ -274,12 +255,15 @@ a.goal:hover {
 	font-weight: 600;
 }
 
-/* Bottom-docked bulk action bar: stays anchored at the panel's lower edge without pushing the thread list down. */
+/* Bottom-docked bulk action bar: stays anchored at the panel's lower edge without shifting the thread list above. */
 .bulkDock {
 	position: sticky;
 	inset-block-end: 0;
 	z-index: 2;
 	flex: none;
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-x-small);
 	padding: var(--semantic-dimension-space-padding-small) var(--panel-edge);
 	background: var(--semantic-color-background-surface);
 	border-block-start: var(--semantic-dimension-border-width-default) solid
@@ -326,8 +310,7 @@ a.goal:hover {
 	display: flex;
 	flex-direction: column;
 	gap: var(--semantic-dimension-space-gap-large);
-	padding: var(--semantic-dimension-space-padding-small) var(--semantic-dimension-space-padding-medium)
-		var(--semantic-dimension-space-padding-large);
+	padding: var(--semantic-dimension-space-padding-large) var(--semantic-dimension-space-padding-medium);
 }
 
 .group {
