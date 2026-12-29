@@ -9,6 +9,7 @@ import { createPortal } from "react-dom";
 import { CoordinatorAvatar } from "./avatars/coordinator-avatar.tsx";
 import type { AvatarState } from "./avatars/state.ts";
 import { CoordinatorApp, CoordinatorExtras, type CoordinatorId, CoordinatorKind } from "./contract.ts";
+import { useWorkspaceAvatarState } from "./threads-held.ts";
 import "./corner-avatar.css";
 
 const EXTRAS_MEMBERS = ["extras"] as const;
@@ -172,7 +173,8 @@ function ParentCornerAvatar({ parentId, session }: { readonly parentId: Workspac
 		things.kind === "ready"
 			? things.rows.map((row) => idOf(CoordinatorKind, row)).find((id) => id !== undefined)
 			: undefined;
+	const state = useWorkspaceAvatarState(parentId, coordinator);
 	if (!coordinator) return null;
 	const name = ws.kind === "ready" && ws.held.data.info.present ? ws.held.data.info.name : "Coordinator";
-	return <CornerAvatar coordinator={coordinator} name={name} session={session} />;
+	return <CornerAvatar coordinator={coordinator} name={name} session={session} state={state} />;
 }

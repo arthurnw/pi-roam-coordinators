@@ -43,7 +43,7 @@ import { COORDINATOR_READ, type CoordinatorHeld, Panel, PanelTabs, type TabName 
 import { appRoute, CHAT, type Focus, type Route, type Shown, shownAt } from "./route.ts";
 import { useScratchpadPart } from "./scratchpad-tab.tsx";
 import { CoordinatorSpend } from "./spend.tsx";
-import { type ThreadsHeld, useThreads } from "./threads-held.ts";
+import { avatarStateOf, type ThreadsHeld, useThreads } from "./threads-held.ts";
 
 /** What the screen takes: the workspace, what its address names (`focus`, `target`) and the app's piece. */
 export type WorkspaceScreenProps = {
@@ -140,8 +140,13 @@ function Ready({
 		held.can.configure === undefined
 			? undefined
 			: links.href({ kind: "thing", workspace, thing: coordinator }, { kind: "settings" });
+	// Nothing said yet, by anyone: what this place is for.
+	const fresh = threads.kind === "ready" && threads.fresh;
+	const waiting = threads.kind === "ready" ? threads.groups.get("waiting")!.length : 0;
+	const avatarState = avatarStateOf(threads);
 	const title = (
 		<Title
+			avatarState={avatarState}
 			goal={held.data.goal ?? ""}
 			name={name}
 			own={own}
@@ -152,12 +157,6 @@ function Ready({
 	);
 	const panel = <Panel held={held} route={route} shown={shown} threads={threads} workspace={workspace} />;
 	const chat = <Chat held={held} route={route} />;
-	// Nothing said yet, by anyone: what this place is for.
-	const fresh = threads.kind === "ready" && threads.fresh;
-	const waiting = threads.kind === "ready" ? threads.groups.get("waiting")!.length : 0;
-	const working = threads.kind === "ready" ? threads.groups.get("working")!.length : 0;
-	const unread = threads.kind === "ready" ? threads.groups.get("unread")!.length : 0;
-	const avatarState: AvatarState = waiting > 0 ? "waiting" : working > 0 ? "working" : unread > 0 ? "unread" : "idle";
 	if (!narrow)
 		return (
 			<SessionSideProvider value={side}>
@@ -287,6 +286,7 @@ function Title({
 	settings,
 	own,
 	threads,
+	avatarState,
 }: {
 	readonly workspace: WorkspaceId;
 	readonly name: string;
@@ -295,6 +295,7 @@ function Title({
 	readonly settings: string | undefined;
 	readonly own: SessionId | null;
 	readonly threads: ThreadsHeld;
+	readonly avatarState: AvatarState;
 }) {
 	const { t } = useMessages(messages);
 	const sheet = useSheet();
@@ -337,7 +338,13 @@ function Title({
 						href={homePath([], CoordinatorApp)}
 						title={t("all")}
 					>
-						<WorkspaceAvatar className={styles.titleAvatar} name={name} size={24} workspace={workspace} />
+						<WorkspaceAvatar
+							className={styles.titleAvatar}
+							name={name}
+							size={24}
+							state={avatarState}
+							workspace={workspace}
+						/>
 					</a>
 				}
 				name={name}

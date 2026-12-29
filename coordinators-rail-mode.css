@@ -53,6 +53,7 @@
 	place-items: center;
 	inline-size: 1.5rem;
 	block-size: 1.5rem;
+	overflow: visible;
 	color: var(--semantic-color-icon-secondary);
 }
 
@@ -110,7 +111,11 @@
 	font: var(--semantic-typography-ui-secondary);
 }
 
-/* Keep 20px coordinator avatar graphic crisp inside anw.rail's tree icon slot. */
+/* Keep 20px coordinator avatar graphic crisp and unclipped inside anw.rail's tree icon slot. */
+.coord-rail-tree-row .anw-rail-icon {
+	overflow: visible;
+}
+
 .coord-rail-tree-row .anw-rail-icon > .coord-rail-tree-avatar {
 	inline-size: 1.25rem;
 	block-size: 1.25rem;

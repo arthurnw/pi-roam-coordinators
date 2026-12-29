@@ -11,7 +11,7 @@ import { CoordinatorApp } from "./contract.ts";
 import { useCoordinators } from "./coordinators.ts";
 import { messages } from "./messages.ts";
 import { StatusMark } from "./status-mark.tsx";
-import { useWaiting } from "./waiting.ts";
+import { useWaiting, type Waiting } from "./waiting.ts";
 import "./coordinators-rail-mode.css";
 
 const COUNTED = 20;
@@ -21,7 +21,8 @@ const SESSIONS = ["children", "activity"] as const;
 export function CoordinatorsRailList({ activePath, onNavigate }: RailModeProps) {
 	const { t } = useMessages(messages);
 	const list = useCoordinators();
-	const waiting = useWaitingByPlace();
+	const requests = useWaiting();
+	const waiting = useWaitingByPlace(requests);
 	const activeSet = useMemo(() => new Set(activePath), [activePath]);
 
 	const rows = useMemo(() => (list.kind === "ready" ? sorted(list.rows, waiting) : []), [list, waiting]);
@@ -48,6 +49,7 @@ export function CoordinatorsRailList({ activePath, onNavigate }: RailModeProps) 
 					counted={counted.has(row.workspace)}
 					key={row.workspace}
 					onNavigate={onNavigate}
+					requests={requests}
 					row={row}
 					waiting={waiting.get(row.workspace) ?? 0}
 				/>
@@ -59,12 +61,14 @@ export function CoordinatorsRailList({ activePath, onNavigate }: RailModeProps) 
 function CoordinatorRow({
 	row,
 	waiting,
+	requests,
 	counted,
 	active,
 	onNavigate,
 }: {
 	readonly row: RolePlaceRow;
 	readonly waiting: number;
+	readonly requests: Waiting;
 	readonly counted: boolean;
 	readonly active: boolean;
 	readonly onNavigate?: () => void;
@@ -88,7 +92,9 @@ function CoordinatorRow({
 				<WorkspaceAvatar
 					className="coord-rail-avatar-graphic"
 					name={row.name}
+					requests={requests}
 					size={22}
+					state={counted || waiting > 0 ? undefined : "idle"}
 					workspace={row.workspace}
 				/>
 			</span>
@@ -136,8 +142,7 @@ function lastActive(a: RolePlaceRow, b: RolePlaceRow): number {
 	return (b.activity?.touchedAt ?? 0) - (a.activity?.touchedAt ?? 0);
 }
 
-function useWaitingByPlace(): ReadonlyMap<WorkspaceId, number> {
-	const waiting = useWaiting();
+function useWaitingByPlace(waiting: Waiting): ReadonlyMap<WorkspaceId, number> {
 	const sessions = useMemo(() => [...waiting.keys()].map((session) => ({ workspace: session })), [waiting]);
 	const places = useHeldEach(Workspace, sessions, INFO);
 	return useMemo(() => {

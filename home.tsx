@@ -29,7 +29,7 @@ import { useCoordinators, usePiToMakeIn } from "./coordinators.ts";
 import { HoldState } from "./hold-state.tsx";
 import { messages } from "./messages.ts";
 import { StatusMark } from "./status-mark.tsx";
-import { useWaiting } from "./waiting.ts";
+import { useWaiting, type Waiting } from "./waiting.ts";
 
 /** How many rows, the last active ones, hold their sessions to count the working ones. */
 const COUNTED = 20;
@@ -39,7 +39,8 @@ export function CoordinatorsHome() {
 	const { t } = useMessages(messages);
 	const list = useCoordinators();
 	const pi = usePiToMakeIn();
-	const waiting = useWaitingByPlace();
+	const requests = useWaiting();
+	const waiting = useWaitingByPlace(requests);
 	const sheet = useSheet();
 	const rows = useMemo(() => (list.kind === "ready" ? sorted(list.rows, waiting) : []), [list, waiting]);
 	const counted = useMemo(
@@ -96,6 +97,7 @@ export function CoordinatorsHome() {
 							<PlaceRow
 								counted={counted.has(row.workspace)}
 								key={row.workspace}
+								requests={requests}
 								row={row}
 								waiting={waiting.get(row.workspace) ?? 0}
 							/>
@@ -130,8 +132,7 @@ function lastActive(a: RolePlaceRow, b: RolePlaceRow): number {
 }
 
 /** How many threads wait for the reader in each place: the parents of the sessions that ask them something. */
-function useWaitingByPlace(): ReadonlyMap<WorkspaceId, number> {
-	const waiting = useWaiting();
+function useWaitingByPlace(waiting: Waiting): ReadonlyMap<WorkspaceId, number> {
 	const sessions = useMemo(() => [...waiting.keys()].map((session) => ({ workspace: session })), [waiting]);
 	const places = useHeldEach(Workspace, sessions, INFO);
 	return useMemo(() => {
@@ -150,10 +151,12 @@ const INFO = ["info"] as const;
 function PlaceRow({
 	row,
 	waiting,
+	requests,
 	counted,
 }: {
 	readonly row: RolePlaceRow;
 	readonly waiting: number;
+	readonly requests: Waiting;
 	readonly counted: boolean;
 }) {
 	const { t } = useMessages(messages);
@@ -167,7 +170,14 @@ function PlaceRow({
 			href={links.href({ kind: "workspace", workspace: row.workspace })}
 		>
 			<span className={styles.homeAvatar} data-coordinator-row-avatar="">
-				<WorkspaceAvatar className={styles.homeAvatarGraphic} name={row.name} size={28} workspace={row.workspace} />
+				<WorkspaceAvatar
+					className={styles.homeAvatarGraphic}
+					name={row.name}
+					requests={requests}
+					size={28}
+					state={counted || waiting > 0 ? undefined : "idle"}
+					workspace={row.workspace}
+				/>
 			</span>
 			<span className={styles.words}>
 				<span className={styles.name}>{row.name}</span>
