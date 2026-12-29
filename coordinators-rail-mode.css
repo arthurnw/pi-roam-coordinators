@@ -120,3 +120,80 @@
 	inline-size: 1.25rem;
 	block-size: 1.25rem;
 }
+
+/* Compact 52px collapsed-rail Live Coordinator dock. */
+.coord-rail-dock {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 0.25rem;
+	inline-size: 100%;
+	overflow: visible;
+}
+
+.coord-rail-dock-item {
+	position: relative;
+	display: inline-grid;
+	place-items: center;
+	inline-size: 2.25rem;
+	block-size: 2.25rem;
+	border-radius: var(--semantic-dimension-radius-small);
+	color: var(--semantic-color-icon-secondary);
+	text-decoration: none;
+	overflow: visible;
+	transition: background-color var(--semantic-transition-feedback-duration, 100ms) ease;
+}
+
+.coord-rail-dock-item:hover {
+	background: var(--semantic-color-background-fill-ghost-neutral-hover);
+	color: var(--semantic-color-icon-primary);
+}
+
+.coord-rail-dock-item:active,
+.coord-rail-dock-item[data-active="true"] {
+	background: var(--semantic-color-background-fill-ghost-neutral-active);
+	color: var(--semantic-color-icon-primary);
+}
+
+.coord-rail-dock-item[data-active="true"]::before {
+	content: "";
+	position: absolute;
+	inset-inline-start: -0.5rem;
+	inset-block: 0.5rem;
+	inline-size: 2.5px;
+	border-radius: 0 2px 2px 0;
+	background: var(--semantic-color-text-primary);
+}
+
+.coord-rail-dock-item:focus-visible {
+	outline: var(--semantic-dimension-border-width-focus-halo) solid var(--semantic-color-focus-halo);
+	outline-offset: 0;
+}
+
+.coord-rail-dock-avatar {
+	display: grid;
+	place-items: center;
+	inline-size: 1.625rem;
+	block-size: 1.625rem;
+	overflow: visible;
+}
+
+.coord-rail-dock-avatar > svg:not(.coord-rail-dock-avatar-graphic) {
+	inline-size: var(--semantic-dimension-size-icon);
+	block-size: var(--semantic-dimension-size-icon);
+}
+
+.coord-rail-dock-tip {
+	display: flex;
+	flex-direction: column;
+	gap: 0.0625rem;
+}
+
+.coord-rail-dock-tip-name {
+	font-weight: 500;
+}
+
+.coord-rail-dock-tip-sub {
+	opacity: 0.75;
+	font-size: 0.92em;
+}

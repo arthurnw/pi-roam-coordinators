@@ -18,7 +18,7 @@ import {
 import { switchesPage } from "@earendil-works/pi-roam/v1/web/harness";
 import { homePart } from "@earendil-works/pi-roam/v1/web/home";
 import { entryRenderer, SessionParts } from "@earendil-works/pi-roam/v1/web/transcript";
-import { RailModes, RailRowActions, RailRowCustomizers } from "anw-rail/contract.web";
+import { RailCollapsedSections, RailModes, RailRowActions, RailRowCustomizers } from "anw-rail/contract.web";
 import { useEffect } from "react";
 import { CoordinatorAppView } from "./app.tsx";
 import { CoordinatorRailIcon } from "./avatars/workspace-avatar.tsx";
@@ -31,7 +31,7 @@ import {
 	CoordinatorToolsKind,
 	ReportEntry,
 } from "./contract.ts";
-import { CoordinatorsRailList } from "./coordinators-rail-mode.tsx";
+import { CoordinatorsCollapsedDock, CoordinatorsRailList } from "./coordinators-rail-mode.tsx";
 import { SessionCornerAvatarHold } from "./corner-avatar.tsx";
 import { CoordinatorTile } from "./home-tile.tsx";
 import { CoordinatorMake } from "./make.tsx";
@@ -142,6 +142,13 @@ export default defineFacet((_host, self) => {
 				label: messages.message("newCoordinator"),
 				workspaceKind: CoordinatedWorkspace.name,
 			},
+		},
+	]);
+	self.contribute(RailCollapsedSections, [
+		{
+			id: coordinatorPlugin.id("dock"),
+			order: 20,
+			component: CoordinatorsCollapsedDock,
 		},
 	]);
 	self.contribute(RailRowCustomizers, [
