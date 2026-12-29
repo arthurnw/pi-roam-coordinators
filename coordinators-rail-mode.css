@@ -19,6 +19,7 @@
 	font: var(--semantic-typography-ui-secondary);
 	text-decoration: none;
 	min-block-size: 2rem;
+	transition: background var(--semantic-transition-feedback-duration, 100ms) ease;
 }
 
 @media (width < 48rem) {
@@ -30,6 +31,10 @@
 
 .coord-rail-item:hover {
 	background: var(--semantic-color-background-fill-ghost-neutral-hover);
+}
+
+.coord-rail-item:active {
+	background: var(--semantic-color-background-fill-ghost-neutral-active);
 }
 
 .coord-rail-item[data-active="true"] {

@@ -1,4 +1,4 @@
-/* Floating 96px corner avatar overlay for coordinator panes + avatar picker grid in Settings. */
+/* Floating 96px corner avatar overlay for coordinator panes + avatar picker grid in Settings. Elanor tokens only. */
 
 .coord-corner-avatar {
 	position: absolute;
@@ -9,106 +9,153 @@
 	opacity: 0.92;
 }
 
+@media (prefers-reduced-motion: reduce) {
+	.coord-corner-avatar {
+		transition: none;
+	}
+}
+
 .coord-corner-avatar.faded {
 	opacity: 0.18;
 }
 
 .coord-corner-avatar.top-right {
-	top: 12px;
-	right: 16px;
+	inset-block-start: var(--semantic-dimension-space-padding-large);
+	inset-inline-end: var(--semantic-dimension-space-padding-x-large);
 }
 
 .coord-corner-avatar.top-left {
-	top: 12px;
-	left: 16px;
+	inset-block-start: var(--semantic-dimension-space-padding-large);
+	inset-inline-start: var(--semantic-dimension-space-padding-x-large);
 }
 
 .coord-corner-avatar.bottom-right {
-	bottom: 12px;
-	right: 16px;
+	inset-block-end: var(--semantic-dimension-space-padding-large);
+	inset-inline-end: var(--semantic-dimension-space-padding-x-large);
 }
 
 .coord-corner-avatar.bottom-left {
-	bottom: 12px;
-	left: 16px;
+	inset-block-end: var(--semantic-dimension-space-padding-large);
+	inset-inline-start: var(--semantic-dimension-space-padding-x-large);
 }
 
 @media (width < 48rem) {
 	.coord-corner-avatar.top-right,
 	.coord-corner-avatar.bottom-right {
-		right: 10px;
+		inset-inline-end: var(--semantic-dimension-space-padding-medium);
 	}
 
 	.coord-corner-avatar.top-left,
 	.coord-corner-avatar.bottom-left {
-		left: 10px;
+		inset-inline-start: var(--semantic-dimension-space-padding-medium);
 	}
 
 	.coord-corner-avatar.top-right,
 	.coord-corner-avatar.top-left {
-		top: 8px;
+		inset-block-start: var(--semantic-dimension-space-padding-medium);
 	}
 
 	.coord-corner-avatar.bottom-right,
 	.coord-corner-avatar.bottom-left {
-		bottom: 8px;
+		inset-block-end: var(--semantic-dimension-space-padding-medium);
 	}
 }
 
 .coord-avatar-grid {
 	display: grid;
-	grid-template-columns: repeat(8, minmax(0, 1fr));
-	gap: 6px;
+	grid-template-columns: repeat(auto-fill, minmax(3rem, 1fr));
+	gap: var(--semantic-dimension-space-gap-x-small);
+	margin-block-end: var(--semantic-dimension-space-gap-small);
 }
 
 .coord-avatar-tile {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	padding: 4px;
-	border-radius: 8px;
-	border: 1px solid var(--semantic-color-border-secondary, rgba(128, 128, 128, 0.25));
+	padding: var(--semantic-dimension-space-padding-x-small);
+	border-radius: var(--semantic-dimension-radius-medium);
+	border: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
 	background: transparent;
 	cursor: pointer;
+	transition:
+		background var(--semantic-transition-feedback-duration, 100ms) ease,
+		border-color var(--semantic-transition-feedback-duration, 100ms) ease;
+}
+
+.coord-avatar-tile:hover {
+	background: var(--semantic-color-background-fill-ghost-neutral-hover);
+	border-color: var(--semantic-color-border-primary);
+}
+
+.coord-avatar-tile:active {
+	background: var(--semantic-color-background-fill-ghost-neutral-active);
 }
 
 .coord-avatar-tile.selected {
-	border-color: var(--semantic-color-text-accent, #3b82f6);
-	background: color-mix(in srgb, var(--semantic-color-text-accent, #3b82f6) 14%, transparent);
+	border-color: var(--semantic-color-border-information);
+	background: var(--semantic-color-background-fill-ghost-information-active);
+}
+
+.coord-avatar-tile:focus-visible,
+.coord-avatar-input:focus-visible,
+.coord-avatar-btn:focus-visible {
+	outline: var(--semantic-dimension-border-width-focus-halo) solid var(--semantic-color-focus-halo);
+	outline-offset: 0;
 }
 
 .coord-avatar-row {
 	display: flex;
 	align-items: center;
-	gap: 8px;
+	gap: var(--semantic-dimension-space-gap-small);
 	flex-wrap: wrap;
 }
 
 .coord-avatar-input {
 	flex: 1;
-	min-width: 140px;
-	padding: 6px 8px;
-	border-radius: 6px;
-	border: 1px solid var(--semantic-color-border-primary, rgba(128, 128, 128, 0.35));
-	background: var(--semantic-color-background-surface-secondary, rgba(128, 128, 128, 0.08));
-	color: inherit;
-	font: inherit;
-	font-size: 12px;
+	min-inline-size: 9rem;
+	padding: var(--semantic-dimension-space-control-padding-block-small)
+		var(--semantic-dimension-space-control-padding-inline-small);
+	border-radius: var(--semantic-dimension-radius-small);
+	border: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+	background: var(--semantic-color-background-surface);
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-secondary);
+	transition: border-color var(--semantic-transition-feedback-duration, 100ms) ease;
+}
+
+.coord-avatar-input:hover,
+.coord-avatar-input:focus-visible {
+	border-color: var(--semantic-color-border-primary);
 }
 
 .coord-avatar-btn {
-	padding: 5px 10px;
-	border-radius: 6px;
-	border: 1px solid var(--semantic-color-border-primary, rgba(128, 128, 128, 0.35));
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	padding: var(--semantic-dimension-space-control-padding-block-small)
+		var(--semantic-dimension-space-control-padding-inline-medium);
+	border-radius: var(--semantic-dimension-radius-small);
+	border: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
 	background: transparent;
-	color: inherit;
-	font: inherit;
-	font-size: 12px;
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-secondary);
 	cursor: pointer;
+	transition:
+		background var(--semantic-transition-feedback-duration, 100ms) ease,
+		border-color var(--semantic-transition-feedback-duration, 100ms) ease;
+}
+
+.coord-avatar-btn:hover {
+	background: var(--semantic-color-background-fill-ghost-neutral-hover);
+	border-color: var(--semantic-color-border-primary);
+}
+
+.coord-avatar-btn:active {
+	background: var(--semantic-color-background-fill-ghost-neutral-active);
 }
 
 .coord-avatar-btn.active {
-	background: var(--semantic-color-text-accent, #2563eb);
-	border-color: var(--semantic-color-text-accent, #2563eb);
-	color: #ffffff;
+	background: var(--semantic-color-background-fill-primary);
+	border-color: var(--semantic-color-background-fill-primary);
+	color: var(--semantic-color-text-on-primary-fill);
 }

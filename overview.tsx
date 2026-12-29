@@ -46,14 +46,16 @@ export function Overview({
 	if (threads.kind !== "ready") return <HoldState hold={threads} />;
 	if (threads.count === 0)
 		return (
-			<EmptyState.Root data-coordinator-no-threads="">
-				<EmptyState.Body>
-					<EmptyState.Copy>
-						<EmptyState.Title level={3}>{t("noThreads")}</EmptyState.Title>
-						<EmptyState.Description>{t("noThreadsText")}</EmptyState.Description>
-					</EmptyState.Copy>
-				</EmptyState.Body>
-			</EmptyState.Root>
+			<div className={styles.empty} data-coordinator-no-threads="">
+				<EmptyState.Root>
+					<EmptyState.Body>
+						<EmptyState.Copy>
+							<EmptyState.Title level={3}>{t("noThreads")}</EmptyState.Title>
+							<EmptyState.Description>{t("noThreadsText")}</EmptyState.Description>
+						</EmptyState.Copy>
+					</EmptyState.Body>
+				</EmptyState.Root>
+			</div>
 		);
 	return (
 		<div className={styles.groups} data-coordinator-overview="">

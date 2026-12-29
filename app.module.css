@@ -8,12 +8,12 @@
 	display: flex;
 	flex-direction: column;
 	--edge: var(--semantic-dimension-space-padding-large);
+	--panel-edge: var(--semantic-dimension-space-padding-large);
 	--head: calc(var(--semantic-dimension-size-large) + var(--semantic-dimension-space-padding-xx-small));
 }
 
 .title {
-	padding: var(--semantic-dimension-space-padding-small) var(--edge);
-	border-block-end: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+	padding: var(--semantic-dimension-space-padding-medium) var(--edge) var(--semantic-dimension-space-padding-small);
 }
 
 a.goal {
@@ -38,6 +38,8 @@ a.goal:hover {
 	min-block-size: 0;
 	display: grid;
 	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+	gap: var(--semantic-dimension-space-gap-small);
+	padding: 0 var(--semantic-dimension-space-padding-medium) var(--semantic-dimension-space-padding-medium) 0;
 }
 
 .main {
@@ -47,7 +49,7 @@ a.goal:hover {
 	flex-direction: column;
 }
 
-/* As tall as the panel's row of tabs beside it, so one line runs under both. */
+/* Matches the panel header's height so the two columns align cleanly without a dividing line. */
 .chatHead {
 	flex: none;
 	display: flex;
@@ -55,7 +57,7 @@ a.goal:hover {
 	block-size: var(--head);
 	margin: 0;
 	padding-inline: var(--edge);
-	border-block-end: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+	color: var(--semantic-color-text-secondary);
 	font: var(--semantic-typography-ui-primary);
 }
 
@@ -66,11 +68,18 @@ a.goal:hover {
 	font: var(--semantic-typography-ui-primary);
 }
 
+/* Tonal surface separation for the right panel instead of a harsh full-height divider line. */
 .side {
 	min-block-size: 0;
+	min-inline-size: 0;
 	display: flex;
 	flex-direction: column;
-	border-inline-start: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+	border-radius: var(--semantic-dimension-radius-large);
+	background: var(--semantic-color-background-surface);
+	--semantic-color-background-canvas: var(--semantic-color-background-surface);
+	box-shadow: inset 0 0 0 var(--semantic-dimension-border-width-default)
+		color-mix(in srgb, var(--semantic-color-border-secondary) 55%, transparent);
+	overflow: hidden;
 }
 
 .chat,
@@ -106,8 +115,9 @@ a.goal:hover {
 	display: flex;
 	align-items: center;
 	gap: var(--semantic-dimension-space-gap-small);
-	padding-inline: var(--semantic-dimension-space-padding-small);
-	border-block-end: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+	padding-inline: var(--panel-edge);
+	border-block-end: var(--semantic-dimension-border-width-default) solid
+		color-mix(in srgb, var(--semantic-color-border-secondary) 45%, transparent);
 }
 
 .tabs > :first-child {
@@ -166,26 +176,30 @@ a.goal:hover {
 	padding-inline: var(--edge);
 }
 
-.groups > [data-coordinator-no-threads],
-.body > [data-coordinator-no-threads] {
-	padding: var(--semantic-dimension-space-padding-large);
+.empty {
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	padding: var(--semantic-dimension-space-padding-xxx-large) var(--semantic-dimension-space-padding-x-large);
 }
 
 .groups {
 	display: flex;
 	flex-direction: column;
 	gap: var(--semantic-dimension-space-gap-large);
-	padding: var(--semantic-dimension-space-padding-medium) var(--semantic-dimension-space-padding-small);
+	padding: var(--semantic-dimension-space-padding-large) var(--semantic-dimension-space-padding-medium);
 }
 
 .group {
 	display: flex;
 	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-xx-small);
 }
 
 .heading {
-	margin: 0;
-	padding: var(--semantic-dimension-space-padding-xx-small) var(--semantic-dimension-space-padding-small);
+	margin: 0 0 var(--semantic-dimension-space-gap-xx-small);
+	padding: var(--semantic-dimension-space-padding-xx-small) var(--semantic-dimension-space-padding-medium);
 	font: var(--semantic-typography-ui-primary);
 	font-weight: 600;
 }
@@ -199,12 +213,19 @@ a.goal:hover {
 	display: inline-flex;
 	align-items: center;
 	gap: var(--semantic-dimension-space-gap-x-small);
-	padding: 0;
+	padding: var(--semantic-dimension-space-padding-xxx-small) var(--semantic-dimension-space-padding-x-small);
+	margin-inline-start: calc(-1 * var(--semantic-dimension-space-padding-x-small));
 	border: 0;
+	border-radius: var(--semantic-dimension-radius-small);
 	background: none;
 	color: inherit;
 	font: inherit;
 	cursor: pointer;
+	transition: background var(--semantic-transition-feedback-duration, 100ms) ease;
+}
+
+.fold:hover {
+	background: var(--semantic-color-background-fill-ghost-neutral-hover);
 }
 
 .fold svg {
@@ -224,19 +245,20 @@ a.goal:hover {
 	display: flex;
 	align-items: flex-start;
 	gap: var(--semantic-dimension-space-gap-small);
-	padding: var(--semantic-dimension-space-padding-x-small) var(--semantic-dimension-space-padding-small);
+	padding: var(--semantic-dimension-space-padding-small) var(--semantic-dimension-space-padding-medium);
 	border-radius: var(--semantic-dimension-radius-medium);
 	color: inherit;
 	font: var(--semantic-typography-ui-primary);
 	text-decoration: none;
+	transition: background var(--semantic-transition-feedback-duration, 100ms) ease;
 }
 
 .row:hover {
-	background: var(--semantic-color-background-fill-ghost-hover);
+	background: var(--semantic-color-background-fill-ghost-neutral-hover);
 }
 
 .row:active {
-	background: var(--semantic-color-background-fill-ghost-active);
+	background: var(--semantic-color-background-fill-ghost-neutral-active);
 }
 
 .row:focus-visible,
@@ -363,9 +385,10 @@ a.goal:hover {
 /* A row's act takes its time's place under a pointer or the focus; without a pointer it isn't there. */
 .rowAct {
 	position: absolute;
-	inset-block-start: var(--semantic-dimension-space-padding-xx-small);
-	inset-inline-end: var(--semantic-dimension-space-padding-xx-small);
+	inset-block-start: var(--semantic-dimension-space-padding-x-small);
+	inset-inline-end: var(--semantic-dimension-space-padding-x-small);
 	opacity: 0;
+	transition: opacity var(--semantic-transition-feedback-duration, 100ms) ease;
 }
 
 @media (hover: hover) {
@@ -388,16 +411,16 @@ a.goal:hover {
 	}
 }
 
-/* What a thread asks, under its words. */
+/* What a thread asks, aligned cleanly with its title text. */
 .card,
 .asked {
 	margin-block: var(--semantic-dimension-space-gap-x-small) var(--semantic-dimension-space-gap-small);
 	margin-inline: calc(
-			var(--semantic-dimension-space-padding-small) +
-			var(--semantic-dimension-size-icon-small) +
+			var(--semantic-dimension-space-padding-medium) +
+			var(--semantic-dimension-size-icon) +
 			var(--semantic-dimension-space-gap-small)
 		)
-		var(--semantic-dimension-space-padding-small);
+		var(--semantic-dimension-space-padding-medium);
 }
 
 /* A thread's report in the chat: its line, what it made, and the whole report unfolded. */
@@ -440,7 +463,7 @@ a.goal:hover {
 .made {
 	display: flex;
 	flex-wrap: wrap;
-	gap: var(--semantic-dimension-space-gap-x-small) var(--semantic-dimension-space-gap-medium);
+	gap: var(--semantic-dimension-space-gap-x-small) var(--semantic-dimension-space-gap-small);
 	font: var(--semantic-typography-ui-secondary);
 }
 
@@ -448,7 +471,16 @@ a.goal:hover {
 	display: inline-flex;
 	align-items: center;
 	gap: var(--semantic-dimension-space-gap-x-small);
+	padding: var(--semantic-dimension-space-padding-xxx-small) var(--semantic-dimension-space-padding-x-small);
+	margin-inline-start: calc(-1 * var(--semantic-dimension-space-padding-x-small));
+	border-radius: var(--semantic-dimension-radius-small);
 	color: var(--semantic-color-text-link);
+	transition: background var(--semantic-transition-feedback-duration, 100ms) ease;
+}
+
+.made a:hover {
+	background: var(--semantic-color-background-fill-ghost-neutral-hover);
+	text-decoration: none;
 }
 
 .made svg {
@@ -476,7 +508,8 @@ a.goal:hover {
 
 .add {
 	display: flex;
-	justify-content: center;
+	justify-content: flex-start;
+	padding-inline: var(--semantic-dimension-space-padding-medium);
 }
 
 .make,
@@ -510,6 +543,7 @@ a.goal:hover {
 @media (width < 48rem) {
 	.screen {
 		--edge: var(--semantic-dimension-space-padding-medium);
+		--panel-edge: var(--semantic-dimension-space-padding-medium);
 	}
 
 	.hosted,

@@ -32,28 +32,31 @@ export function ContextTab({ workspace }: { readonly workspace: WorkspaceId }) {
 	});
 	const action = useAction();
 	if (results.kind !== "ready") return <HoldState hold={results} />;
-	return (
-		<div className={styles.groups} data-coordinator-context="">
-			{results.rows.length === 0 ? (
+	if (results.rows.length === 0)
+		return (
+			<div className={styles.empty} data-coordinator-context="">
 				<EmptyState.Root>
 					<EmptyState.Body>
 						<EmptyState.Copy>
 							<EmptyState.Title level={3}>{t("noResults")}</EmptyState.Title>
 							<EmptyState.Description>{t("noResultsText")}</EmptyState.Description>
 						</EmptyState.Copy>
+						<Add inline workspace={workspace} />
 					</EmptyState.Body>
 				</EmptyState.Root>
-			) : (
-				<div className={styles.group}>
-					{results.rows.map((row) => (
-						<ResultRow
-							from={row.parent === workspace ? undefined : names.workspaces.get(row.parent)?.name}
-							key={row.row}
-							row={row}
-						/>
-					))}
-				</div>
-			)}
+			</div>
+		);
+	return (
+		<div className={styles.groups} data-coordinator-context="">
+			<div className={styles.group}>
+				{results.rows.map((row) => (
+					<ResultRow
+						from={row.parent === workspace ? undefined : names.workspaces.get(row.parent)?.name}
+						key={row.row}
+						row={row}
+					/>
+				))}
+			</div>
 			{results.moreAfter ? (
 				<Button
 					hierarchy="tertiary"
@@ -92,18 +95,29 @@ function ResultRow({ row, from }: { readonly row: SelectionRow<ThingId>; readonl
 }
 
 /** Add, for someone who may put something here. */
-function Add({ workspace }: { readonly workspace: WorkspaceId }) {
+function Add({ workspace, inline = false }: { readonly workspace: WorkspaceId; readonly inline?: boolean }) {
 	const { t } = useMessages(messages);
 	const sheet = useSheet();
 	if (!useMayMakeIn(workspace, DocumentKind)) return null;
+	const button = (
+		<Button data-coordinator-add="" hierarchy="secondary" iconStart={<AddIcon />} onClick={() => sheet.open(ADD)}>
+			{t("add")}
+		</Button>
+	);
+	const dialog = sheet.isOpen(ADD) ? (
+		<AddThing onAdded={sheet.close} onClose={sheet.close} opens workspace={workspace} />
+	) : null;
+	if (inline)
+		return (
+			<EmptyState.Actions>
+				{button}
+				{dialog}
+			</EmptyState.Actions>
+		);
 	return (
 		<div className={styles.add}>
-			<Button data-coordinator-add="" hierarchy="secondary" iconStart={<AddIcon />} onClick={() => sheet.open(ADD)}>
-				{t("add")}
-			</Button>
-			{sheet.isOpen(ADD) ? (
-				<AddThing onAdded={sheet.close} onClose={sheet.close} opens workspace={workspace} />
-			) : null}
+			{button}
+			{dialog}
 		</div>
 	);
 }
