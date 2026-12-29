@@ -4,7 +4,7 @@
 // Settings face of the workspace or of a thing in it shows in the app too, under its way back.
 
 import { Button, IconButton, Tabs } from "@earendil-works/elanor-react";
-import { idOf, type ViewId, type WorkspaceId } from "@earendil-works/pi-roam/v1";
+import { idOf, type SessionId, type ViewId, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { SessionView } from "@earendil-works/pi-roam/v1/transcript";
 import {
 	Apps,
@@ -37,7 +37,8 @@ import { messages } from "./messages.ts";
 import { COORDINATOR_READ, type CoordinatorHeld, Panel, PanelTabs } from "./panel.tsx";
 import { appRoute, CHAT, type Focus, type Route, type Shown, shownAt } from "./route.ts";
 import { useScratchpadPart } from "./scratchpad-tab.tsx";
-import { useThreads } from "./threads-held.ts";
+import { CoordinatorSpend } from "./spend.tsx";
+import { type ThreadsHeld, useThreads } from "./threads-held.ts";
 
 /** What the screen takes: the workspace, what its address names (`focus`, `target`) and the app's piece. */
 export type WorkspaceScreenProps = {
@@ -90,7 +91,16 @@ function Ready({
 		held.can.configure === undefined
 			? undefined
 			: links.href({ kind: "thing", workspace, thing: coordinator }, { kind: "settings" });
-	const title = <Title goal={held.data.goal ?? ""} name={name} settings={settings} workspace={workspace} />;
+	const title = (
+		<Title
+			goal={held.data.goal ?? ""}
+			name={name}
+			own={own}
+			settings={settings}
+			threads={threads}
+			workspace={workspace}
+		/>
+	);
 	const panel = <Panel held={held} route={route} shown={shown} threads={threads} workspace={workspace} />;
 	const chat = <Chat held={held} route={route} />;
 	// Nothing said yet, by anyone: what this place is for.
@@ -188,18 +198,22 @@ function FirstWords() {
 	);
 }
 
-/** The title row: the name, the goal, Share and Set up. */
+/** The title row: the name, the goal, total spend, Share and Set up. */
 function Title({
 	workspace,
 	name,
 	goal,
 	settings,
+	own,
+	threads,
 }: {
 	readonly workspace: WorkspaceId;
 	readonly name: string;
 	readonly goal: string;
 	/** The Coordinator's Settings (its goal, its limit), for someone who may change them. */
 	readonly settings: string | undefined;
+	readonly own: SessionId | null;
+	readonly threads: ThreadsHeld;
 }) {
 	const { t } = useMessages(messages);
 	const sheet = useSheet();
@@ -209,6 +223,7 @@ function Title({
 			<TitleRow
 				actions={
 					<>
+						<CoordinatorSpend own={own} threads={threads} workspace={workspace} />
 						<IconButton
 							aria-label={t("share")}
 							data-coordinator-share=""

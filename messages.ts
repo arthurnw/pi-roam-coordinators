@@ -1,6 +1,22 @@
 // The plugin's texts people read. Prompts and tool descriptions stay in the worker, in English.
 
+import { formatNumber } from "@earendil-works/pi-roam/v1";
 import { coordinatorPlugin } from "./plugin.ts";
+
+const DOLLARS: Intl.NumberFormatOptions = { style: "currency", currency: "USD", maximumFractionDigits: 0 };
+const KILODOLLARS: Intl.NumberFormatOptions = {
+	style: "currency",
+	currency: "USD",
+	notation: "compact",
+	maximumFractionDigits: 1,
+};
+const CENTS: Intl.NumberFormatOptions = { style: "currency", currency: "USD" };
+const FRACTION: Intl.NumberFormatOptions = { style: "currency", currency: "USD", maximumSignificantDigits: 2 };
+
+/** An amount as exact as it is worth reading: "$12.40", "$0.031", "$0.00". */
+function exactDollars(amount: number): string {
+	return formatNumber(amount, amount === 0 || amount >= 1 ? CENTS : FRACTION);
+}
 
 export const messages = coordinatorPlugin.messages({
 	en: {
@@ -88,6 +104,23 @@ export const messages = coordinatorPlugin.messages({
 		railView: "Rail view",
 		railAll: "All",
 		railEmptyPlace: "Nothing here",
+		costLessThan: (amount: number) => `<${formatNumber(amount, CENTS)}`,
+		costCents: (amount: number) => formatNumber(amount, CENTS),
+		costDollars: (amount: number) => formatNumber(amount, DOLLARS),
+		costCompact: (amount: number) => formatNumber(amount, KILODOLLARS),
+		money: (amount: number) => exactDollars(amount),
+		noFigure: "–",
+		spendName: "Total spend",
+		spendFigureName: (amount: number) => `Total spend of this coordinator: ${exactDollars(amount)}`,
+		spendTitle: "Total spend",
+		spendInput: "Input",
+		spendOutput: "Output",
+		spendCacheRead: "Cache reads",
+		spendCacheWrite: "Cache writes",
+		spendSessions: "By session",
+		spendCoordinatorChat: "Coordinator chat",
+		spendLoadingCount: (count: number) =>
+			count === 1 ? "Loading 1 session…" : `Loading ${formatNumber(count)} sessions…`,
 	},
 	de: {
 		app: "Koordinator",
@@ -174,5 +207,30 @@ export const messages = coordinatorPlugin.messages({
 		railView: "Leistenansicht",
 		railAll: "Alle",
 		railEmptyPlace: "Hier ist nichts",
+		costLessThan: (amount: number) => `<${formatNumber(amount, CENTS)}`,
+		costCents: (amount: number) => formatNumber(amount, CENTS),
+		costDollars: (amount: number) => formatNumber(amount, DOLLARS),
+		costCompact: (amount: number) => formatNumber(amount, KILODOLLARS),
+		money: (amount: number) => exactDollars(amount),
+		noFigure: "–",
+		spendName: "Gesamtkosten",
+		spendFigureName: (amount: number) => `Gesamtkosten dieses Koordinators: ${exactDollars(amount)}`,
+		spendTitle: "Gesamtkosten",
+		spendInput: "Eingabe",
+		spendOutput: "Ausgabe",
+		spendCacheRead: "Cache-Lesezugriffe",
+		spendCacheWrite: "Cache-Schreibzugriffe",
+		spendSessions: "Nach Sitzung",
+		spendCoordinatorChat: "Koordinator-Chat",
+		spendLoadingCount: (count: number) =>
+			count === 1 ? "1 Sitzung wird geladen…" : `${formatNumber(count)} Sitzungen werden geladen…`,
 	},
 });
+
+/** Short cost figure for the title bar trigger. Switches to whole dollars at $100. */
+export function costFigure(t: ReturnType<typeof messages.in>, amount: number): string {
+	if (amount > 0 && amount < 0.01) return t("costLessThan", 0.01);
+	if (amount < 99.995) return t("costCents", amount);
+	if (amount < 1_000) return t("costDollars", amount);
+	return t("costCompact", amount);
+}
