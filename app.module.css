@@ -82,10 +82,44 @@ a.goal:hover {
 	flex-direction: column;
 }
 
-.frame > *,
+.frame > :last-child,
 .guest > * {
 	flex: 1;
 	min-block-size: 0;
+}
+
+/* Align placed SessionFrame headers inside the Coordinator panel with `.tabs` and `.bar`:
+ * consistent height, horizontal inset (`--panel-edge`), and a whisper-quiet bottom hairline
+ * so split pane dividers terminate cleanly into the header. */
+.frame [data-coding-session] > :has(> [data-coding-session-header]) {
+	padding-block: var(--semantic-dimension-space-padding-x-small);
+	padding-inline: var(--panel-edge);
+	border-block-end: var(--semantic-dimension-border-width-default) solid
+		color-mix(in srgb, var(--semantic-color-border-secondary) 45%, transparent);
+}
+
+.frame [data-coding-session] > :has(> [data-coding-session-header]) > [data-coding-session-header] {
+	min-block-size: var(--semantic-dimension-size-large);
+}
+
+/* Keep thread lifecycle & panel controls (Resolve/Reopen, Open in Coding, Close) at the trailing edge
+ * so Close (`×`) sits in the far right corner, separated subtly from session tools when present. */
+.frame [data-coding-session-header] [data-coding-header-item="anw.coordinators.thread-head"] {
+	order: 99;
+	display: inline-flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-xx-small);
+}
+
+.frame
+	[data-coding-session-header]:has(
+		> :not(:first-child):not([data-coding-header-item="anw.coordinators.thread-head"]):not(:empty)
+	)
+	[data-coding-header-item="anw.coordinators.thread-head"] {
+	margin-inline-start: var(--semantic-dimension-space-gap-xx-small);
+	padding-inline-start: var(--semantic-dimension-space-gap-small);
+	border-inline-start: var(--semantic-dimension-border-width-default) solid
+		color-mix(in srgb, var(--semantic-color-border-secondary) 55%, transparent);
 }
 
 .quiet {
@@ -554,6 +588,11 @@ a.goal:hover {
 	.screen {
 		--edge: var(--semantic-dimension-space-padding-medium);
 		--panel-edge: var(--semantic-dimension-space-padding-medium);
+	}
+
+	.frame [data-coding-session] {
+		gap: 0;
+		padding-block-start: 0;
 	}
 
 	.hosted,
