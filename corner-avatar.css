@@ -1,8 +1,8 @@
 /* Floating 96px corner avatar overlay for coordinator panes + avatar picker grid in Settings. */
 
 .coord-corner-avatar {
-	position: fixed;
-	/* Stays inside Pi Roam's isolated <main> stacking context, below chrome headers, drawers, sheets, popovers, and modals. */
+	position: absolute;
+	/* Anchored inside the session transcript's positioned .list pane, below chrome headers, drawers, sheets, popovers, and modals. */
 	z-index: 2;
 	pointer-events: none;
 	transition: opacity 160ms ease;
@@ -14,58 +14,44 @@
 }
 
 .coord-corner-avatar.top-right {
-	top: 56px;
-	right: 20px;
+	top: 12px;
+	right: 16px;
 }
 
 .coord-corner-avatar.top-left {
-	top: 56px;
-	left: 20px;
+	top: 12px;
+	left: 16px;
 }
 
 .coord-corner-avatar.bottom-right {
-	bottom: 92px;
-	right: 20px;
+	bottom: 12px;
+	right: 16px;
 }
 
 .coord-corner-avatar.bottom-left {
-	bottom: 92px;
-	left: 20px;
+	bottom: 12px;
+	left: 16px;
 }
 
 @media (width < 48rem) {
 	.coord-corner-avatar.top-right,
 	.coord-corner-avatar.bottom-right {
-		right: 12px;
+		right: 10px;
 	}
 
 	.coord-corner-avatar.top-left,
 	.coord-corner-avatar.bottom-left {
-		left: 12px;
+		left: 10px;
 	}
 
-	/* Clear phone chrome bar + Coordinator title row (Share/Settings) + tab bar. */
-	.coord-corner-avatar.coordinator.top-right,
-	.coord-corner-avatar.coordinator.top-left {
-		top: 158px;
+	.coord-corner-avatar.top-right,
+	.coord-corner-avatar.top-left {
+		top: 8px;
 	}
 
-	/* Clear phone chrome bar + opened thread/panel header bar. */
-	.coord-corner-avatar.panel.top-right,
-	.coord-corner-avatar.panel.top-left {
-		top: 100px;
-	}
-
-	/* Clear Coding app's phone chrome bar. */
-	.coord-corner-avatar.session.top-right,
-	.coord-corner-avatar.session.top-left {
-		top: 64px;
-	}
-
-	/* Clear mobile composer box and model/cost footer. */
 	.coord-corner-avatar.bottom-right,
 	.coord-corner-avatar.bottom-left {
-		bottom: calc(156px + env(safe-area-inset-bottom, 0px));
+		bottom: 8px;
 	}
 }
 

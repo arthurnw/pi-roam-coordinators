@@ -1,6 +1,6 @@
-// Floating corner avatar for coordinator & worker panes: pointer-tracking eyes, click-through, fades when pointer is over it.
+// Floating corner avatar anchored to the active session's transcript pane: pointer-tracking eyes, click-through, fades when pointer is over it.
 
-import { idOf, type WorkspaceId } from "@earendil-works/pi-roam/v1";
+import { idOf, type SessionId, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { useHeld, useNarrowViewport, useThings, useWorkspace } from "@earendil-works/pi-roam/v1/web";
 import { useModalRouteView, useRoute } from "@earendil-works/pi-roam/v1/web/kit";
@@ -14,8 +14,6 @@ import "./corner-avatar.css";
 const EXTRAS_MEMBERS = ["extras"] as const;
 const INFO = ["info"] as const;
 const OWN = { kind: CoordinatorKind, from: "here" } as const;
-
-export type CornerPlacement = "coordinator" | "panel" | "session";
 
 let coordinatorScreens = 0;
 const screenListeners = new Set<() => void>();
@@ -47,51 +45,68 @@ export function useMarkCoordinatorScreen() {
 	}, []);
 }
 
+/** Finds the non-scrolling, positioned transcript list container (`.list`) for `session`. */
+function findTranscriptHost(session: SessionId): HTMLElement | null {
+	if (typeof document === "undefined") return null;
+	const escaped = typeof CSS !== "undefined" && typeof CSS.escape === "function" ? CSS.escape(session) : session;
+	const scroller =
+		document.querySelector(`[data-transcript-session="${escaped}"] [data-transcript-scroller]`) ??
+		document.querySelector(`[data-coding-session="${escaped}"] [data-transcript-scroller]`);
+	return scroller?.parentElement ?? null;
+}
+
 export function CornerAvatar({
 	coordinator,
 	name,
+	session,
 	state = "idle",
-	placement = "coordinator",
 }: {
 	readonly coordinator: CoordinatorId;
 	readonly name: string;
+	readonly session: SessionId | null;
 	readonly state?: AvatarState;
-	readonly placement?: CornerPlacement;
 }) {
 	const hold = useHeld(CoordinatorExtras, { coordinator }, EXTRAS_MEMBERS);
 	const narrow = useNarrowViewport();
 	const modal = useModalRouteView();
 	const ref = useRef<HTMLDivElement>(null);
 	const [faded, setFaded] = useState(false);
-	const [portalTarget, setPortalTarget] = useState<Element | null>(() =>
-		typeof document !== "undefined" ? document.querySelector("main") : null,
+	const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(() =>
+		session ? findTranscriptHost(session) : null,
 	);
 
 	const extras = hold.kind === "ready" ? hold.held.data.extras : undefined;
 	const corner = extras?.cornerAvatar ?? "off";
 	const avatar = extras?.avatar ?? null;
-	const visible = Boolean(avatar) && corner !== "off" && modal.kind === "none";
-	const target = portalTarget?.isConnected
-		? portalTarget
-		: typeof document !== "undefined"
-			? document.querySelector("main")
-			: null;
+	const visible = Boolean(avatar) && corner !== "off" && modal.kind === "none" && session !== null;
+	const liveTarget = session ? findTranscriptHost(session) : null;
+	const target = liveTarget ?? (portalTarget?.isConnected ? portalTarget : null);
 
 	useEffect(() => {
-		if (typeof document === "undefined" || target) return;
+		if (!visible || !session || typeof document === "undefined") {
+			setPortalTarget(null);
+			return;
+		}
+		const existing = findTranscriptHost(session);
+		if (existing) {
+			setPortalTarget((prev) => (prev === existing ? prev : existing));
+			return;
+		}
+		setPortalTarget(null);
+		const root = document.querySelector("main") ?? document.body;
 		const observer = new MutationObserver(() => {
-			const main = document.querySelector("main");
-			if (main) {
-				setPortalTarget(main);
+			const found = findTranscriptHost(session);
+			if (found) {
+				setPortalTarget(found);
 				observer.disconnect();
 			}
 		});
-		observer.observe(document.body, { childList: true, subtree: true });
+		observer.observe(root, { childList: true, subtree: true });
 		return () => observer.disconnect();
-	}, [target]);
+	}, [session, visible]);
 
 	useEffect(() => {
-		if (!visible) return;
+		if (!visible || !target) return;
 		const onMove = (e: PointerEvent) => {
 			const el = ref.current;
 			if (!el) return;
@@ -102,14 +117,14 @@ export function CornerAvatar({
 		};
 		window.addEventListener("pointermove", onMove, { passive: true });
 		return () => window.removeEventListener("pointermove", onMove);
-	}, [visible]);
+	}, [visible, target]);
 
 	if (!visible || !target) return null;
 
 	return createPortal(
 		<div
-			className={`coord-corner-avatar ${corner} ${placement}${faded ? " faded" : ""}`}
-			data-coordinator-corner-avatar={placement}
+			className={`coord-corner-avatar ${corner}${faded ? " faded" : ""}`}
+			data-coordinator-corner-avatar=""
 			ref={ref}
 		>
 			<CoordinatorAvatar avatar={avatar} name={name} size={narrow ? 56 : 96} state={state} track />
@@ -147,10 +162,10 @@ function SessionWorkspaceCornerAvatar({
 	const isSession =
 		target.kind === "ready" && target.held.data.info.present && target.held.data.info.kind === SessionWorkspace.name;
 	if (!isSession) return null;
-	return <ParentCornerAvatar parentId={parentId} />;
+	return <ParentCornerAvatar parentId={parentId} session={workspace as SessionId} />;
 }
 
-function ParentCornerAvatar({ parentId }: { readonly parentId: WorkspaceId }) {
+function ParentCornerAvatar({ parentId, session }: { readonly parentId: WorkspaceId; readonly session: SessionId }) {
 	const things = useThings(parentId, OWN);
 	const ws = useWorkspace(parentId, INFO);
 	const coordinator =
@@ -159,5 +174,5 @@ function ParentCornerAvatar({ parentId }: { readonly parentId: WorkspaceId }) {
 			: undefined;
 	if (!coordinator) return null;
 	const name = ws.kind === "ready" && ws.held.data.info.present ? ws.held.data.info.name : "Coordinator";
-	return <CornerAvatar coordinator={coordinator} name={name} placement="session" />;
+	return <CornerAvatar coordinator={coordinator} name={name} session={session} />;
 }

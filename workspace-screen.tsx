@@ -114,7 +114,7 @@ function Ready({
 					</div>
 					<div className={styles.side}>{panel}</div>
 				</div>
-				<CornerAvatar coordinator={coordinator} name={name} state={avatarState} />
+				<CornerAvatar coordinator={coordinator} name={name} session={own} state={avatarState} />
 			</div>
 		);
 	if (!isTab(shown))
@@ -122,7 +122,7 @@ function Ready({
 			<div className={styles.screen} data-coordinator-screen={workspace}>
 				{panel}
 				{shown.kind === "thread" ? (
-					<CornerAvatar coordinator={coordinator} name={name} placement="panel" state={avatarState} />
+					<CornerAvatar coordinator={coordinator} name={name} session={shown.session} state={avatarState} />
 				) : null}
 			</div>
 		);
@@ -144,7 +144,9 @@ function Ready({
 					{phoneTab === "chat" ? chat : panel}
 				</Tabs.Panel>
 			</Tabs.Root>
-			<CornerAvatar coordinator={coordinator} name={name} state={avatarState} />
+			{phoneTab === "chat" ? (
+				<CornerAvatar coordinator={coordinator} name={name} session={own} state={avatarState} />
+			) : null}
 		</div>
 	);
 }
