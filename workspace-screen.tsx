@@ -197,19 +197,12 @@ function Ready({
 		);
 	const phoneTabs = hasScratchpad ? PHONE_TABS_WITH_SCRATCHPAD : PHONE_TABS;
 	const phoneTab = shown.kind === "scratchpad" && !hasScratchpad ? "threads" : shown.kind;
-	const threadCount = threads.kind === "ready" ? threads.count : 0;
 	return (
 		<SessionSideProvider value={side}>
 			<div className={styles.screen} data-coordinator-screen={workspace}>
 				{title}
 				<Tabs.Root className={styles.phone} value={phoneTab}>
-					<PanelTabs
-						activeTab={phoneTab}
-						tabs={phoneTabs}
-						threadCount={threadCount}
-						waiting={waiting}
-						workspace={workspace}
-					/>
+					<PanelTabs tabs={phoneTabs} waiting={waiting} workspace={workspace} />
 					{/* One panel, its content the tab's: a panel per tab lingers a frame beside the next, which jumps. */}
 					<Tabs.Panel
 						className={

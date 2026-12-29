@@ -2,8 +2,9 @@
 // folded. A row is a link to its thread: its status, its name, where it stands in a sentence, a lock for a Private one
 // and when it was last active. What a thread asks the reader shows under its row, answered there without opening it.
 //
-// Supports 1-click group quick actions (Resolve all, Mark all read) and a clean bulk-select mode (Resolve, Reopen,
-// Mark read, Archive with confirmation).
+// Supports 1-click group quick actions (Resolve all, Mark all read) and a zero-jump bulk-select mode:
+// a single fixed-height toolbar nested below the tab bar toggles Select ↔ Done in place, checkboxes swap directly into
+// the existing leading status-mark column, and bulk actions (Resolve, Reopen, Mark read, Archive) dock at the bottom.
 
 import { Button, Checkbox, Collapsible, EmptyState, IconButton } from "@earendil-works/elanor-react";
 import { MyMarks, type RequestView, type SessionId, type WorkspaceId } from "@earendil-works/pi-roam/v1";
@@ -42,7 +43,7 @@ import {
 import { GROUPS, type Group, type Thread } from "./groups.ts";
 import { HoldState } from "./hold-state.tsx";
 import { messages } from "./messages.ts";
-import { ClosedThread, ResolvedOpen, ThreadsSelecting } from "./slots.ts";
+import { ClosedThread, ResolvedOpen } from "./slots.ts";
 import { StatusMark } from "./status-mark.tsx";
 import type { ThreadsHeld } from "./threads-held.ts";
 
@@ -64,7 +65,7 @@ export function Overview({
 	readonly resolve: Resolve | undefined;
 }) {
 	const { t } = useMessages(messages);
-	const [selecting, setSelecting] = usePageSlot(ThreadsSelecting, workspace);
+	const [selecting, setSelecting] = useState(false);
 	const [resolvedOpen] = usePageSlot(ResolvedOpen, workspace);
 	const [selected, setSelected] = useState<ReadonlySet<SessionId>>(EMPTY_SELECTION);
 	const [confirmArchive, setConfirmArchive] = useState(false);
@@ -76,15 +77,16 @@ export function Overview({
 		setSelecting(false);
 		setSelected(EMPTY_SELECTION);
 		setConfirmArchive(false);
-	}, [setSelecting]);
+	}, []);
 
-	// Reset local selection whenever Select mode is turned off externally (e.g., tab switch) or list empties.
+	// Reset local selection when switching workspaces or when the thread list empties.
+	const prevWorkspace = useRef(workspace);
 	useEffect(() => {
-		if (!selecting) {
-			setSelected(EMPTY_SELECTION);
-			setConfirmArchive(false);
+		if (prevWorkspace.current !== workspace) {
+			prevWorkspace.current = workspace;
+			exitSelect();
 		}
-	}, [selecting]);
+	}, [workspace, exitSelect]);
 
 	useEffect(() => {
 		if (selecting && threads.kind === "ready" && threads.count === 0) exitSelect();
@@ -189,29 +191,60 @@ export function Overview({
 
 	return (
 		<div className={styles.overviewWrap} data-coordinator-overview="">
-			{selecting ? (
-				<BulkBar
-					allVisibleSelected={allVisibleSelected}
-					canArchive={move !== undefined}
-					canMarkRead={marks !== undefined}
-					canResolve={resolve !== undefined}
-					confirmArchive={confirmArchive}
-					onArchiveClick={() => setConfirmArchive(true)}
-					onArchiveConfirm={runArchiveSelected}
-					onCancelArchive={() => setConfirmArchive(false)}
-					onClear={clearSelection}
-					onDone={exitSelect}
-					onMarkRead={runMarkReadSelected}
-					onReopen={runReopenSelected}
-					onResolve={runResolveSelected}
-					onSelectAll={selectAllVisible}
-					pending={bulkAction.pending}
-					readableCount={summary.readable.length}
-					reopenableCount={summary.reopenable.length}
-					resolvableCount={summary.resolvable.length}
-					selectedCount={summary.selected.length}
-				/>
-			) : null}
+			<div className={styles.threadsBar} data-coordinator-threads-bar="" data-selecting={selecting ? "" : undefined}>
+				{selecting ? (
+					<>
+						<div className={styles.bulkMeta}>
+							<span className={styles.bulkCount} data-coordinator-bulk-count="">
+								{t("selectedCount", summary.selected.length)}
+							</span>
+							{!allVisibleSelected ? (
+								<Button
+									className={styles.barAct}
+									data-coordinator-bulk-select-all=""
+									density="compact"
+									disabled={bulkAction.pending}
+									hierarchy="tertiary"
+									onClick={selectAllVisible}
+								>
+									{t("selectAll")}
+								</Button>
+							) : null}
+							{summary.selected.length > 0 ? (
+								<Button
+									className={styles.barAct}
+									data-coordinator-bulk-clear=""
+									density="compact"
+									disabled={bulkAction.pending}
+									hierarchy="tertiary"
+									onClick={clearSelection}
+								>
+									{t("clearSelection")}
+								</Button>
+							) : null}
+						</div>
+						<Button
+							data-coordinator-bulk-done=""
+							density="compact"
+							disabled={bulkAction.pending}
+							hierarchy="tertiary"
+							onClick={exitSelect}
+						>
+							{t("done")}
+						</Button>
+					</>
+				) : (
+					<Button
+						className={styles.selectTrigger}
+						data-coordinator-select=""
+						density="compact"
+						hierarchy="tertiary"
+						onClick={() => setSelecting(true)}
+					>
+						{t("select")}
+					</Button>
+				)}
+			</div>
 			{bulkAction.error ? (
 				<div className={styles.bulkError}>
 					<ErrorLine text={bulkAction.error} />
@@ -222,6 +255,7 @@ export function Overview({
 					const rows = threads.groups.get(group)!;
 					if (rows.length === 0) return null;
 					const unreadRows = rows.filter(isUnreadThread);
+					const allGroupSelected = selecting && rows.every((row) => selected.has(row.session));
 					const showQuickResolve =
 						!selecting && resolve !== undefined && canQuickResolveGroup(group) && rows.length >= 2;
 					const showQuickMarkRead =
@@ -229,58 +263,56 @@ export function Overview({
 						marks !== undefined &&
 						((group === "resolved" && unreadRows.length > 0) || (group === "unread" && unreadRows.length >= 2));
 
-					const quickActions =
-						showQuickResolve || showQuickMarkRead ? (
-							<div className={styles.headingActs} key="acts">
-								{showQuickMarkRead && marks !== undefined ? (
-									<Button
-										className={styles.headingAct}
-										data-coordinator-group-mark-read={group}
-										density="compact"
-										disabled={bulkAction.pending}
-										hierarchy="tertiary"
-										onClick={() => runBulk((ctx) => markThreadsRead(marks, unreadRows, ctx))}
-									>
-										{t("markAllRead")}
-									</Button>
-								) : null}
-								{showQuickResolve && resolve !== undefined ? (
-									<Button
-										className={styles.headingAct}
-										data-coordinator-group-resolve={group}
-										density="compact"
-										disabled={bulkAction.pending}
-										hierarchy="tertiary"
-										onClick={() =>
-											runBulk((ctx) =>
-												resolveThreads(
-													resolve,
-													rows.map((thread) => thread.session),
-													true,
-													ctx,
-												),
-											)
-										}
-									>
-										{t("resolveAll")}
-									</Button>
-								) : null}
-							</div>
-						) : null;
-
-					const groupSelectedCount = selecting ? rows.filter((row) => selected.has(row.session)).length : 0;
-					const groupCheckbox = selecting ? (
-						<Checkbox.Root
-							aria-label={t("selectGroup", t(group))}
-							checked={groupSelectedCount === rows.length}
-							className={styles.groupCheck}
-							data-coordinator-group-check={group}
-							indeterminate={groupSelectedCount > 0 && groupSelectedCount < rows.length}
-							key="check"
-							onCheckedChange={() => toggleGroup(rows)}
-						>
-							<Checkbox.Indicator />
-						</Checkbox.Root>
+					const headingActions = selecting ? (
+						<div className={styles.headingActs} key="select-acts">
+							<Button
+								aria-label={t("selectGroup", t(group))}
+								className={styles.headingAct}
+								data-coordinator-group-select={group}
+								density="compact"
+								disabled={bulkAction.pending}
+								hierarchy="tertiary"
+								onClick={() => toggleGroup(rows)}
+							>
+								{allGroupSelected ? t("deselect") : t("selectAll")}
+							</Button>
+						</div>
+					) : showQuickResolve || showQuickMarkRead ? (
+						<div className={styles.headingActs} key="quick-acts">
+							{showQuickMarkRead && marks !== undefined ? (
+								<Button
+									className={styles.headingAct}
+									data-coordinator-group-mark-read={group}
+									density="compact"
+									disabled={bulkAction.pending}
+									hierarchy="tertiary"
+									onClick={() => runBulk((ctx) => markThreadsRead(marks, unreadRows, ctx))}
+								>
+									{t("markAllRead")}
+								</Button>
+							) : null}
+							{showQuickResolve && resolve !== undefined ? (
+								<Button
+									className={styles.headingAct}
+									data-coordinator-group-resolve={group}
+									density="compact"
+									disabled={bulkAction.pending}
+									hierarchy="tertiary"
+									onClick={() =>
+										runBulk((ctx) =>
+											resolveThreads(
+												resolve,
+												rows.map((thread) => thread.session),
+												true,
+												ctx,
+											),
+										)
+									}
+								>
+									{t("resolveAll")}
+								</Button>
+							) : null}
+						</div>
 					) : null;
 
 					const list = rows.map((thread) => (
@@ -297,8 +329,7 @@ export function Overview({
 
 					return group === "resolved" ? (
 						<Folded
-							actions={quickActions}
-							checkbox={groupCheckbox}
+							actions={headingActions}
 							count={rows.length}
 							group={group}
 							key={group}
@@ -310,27 +341,42 @@ export function Overview({
 					) : (
 						<section className={styles.group} data-coordinator-group={group} key={group}>
 							<div className={styles.headingRow}>
-								<div className={styles.headingLead}>
-									{groupCheckbox}
-									<h3 className={styles.heading}>
-										{t(group)} <span className={styles.count}>{rows.length}</span>
-									</h3>
-								</div>
-								{quickActions}
+								<h3 className={styles.heading}>
+									{t(group)} <span className={styles.count}>{rows.length}</span>
+								</h3>
+								{headingActions}
 							</div>
 							{list}
 						</section>
 					);
 				})}
 			</div>
+			{selecting ? (
+				<BulkDock
+					canArchive={move !== undefined}
+					canMarkRead={marks !== undefined}
+					canResolve={resolve !== undefined}
+					confirmArchive={confirmArchive}
+					onArchiveClick={() => setConfirmArchive(true)}
+					onArchiveConfirm={runArchiveSelected}
+					onCancelArchive={() => setConfirmArchive(false)}
+					onMarkRead={runMarkReadSelected}
+					onReopen={runReopenSelected}
+					onResolve={runResolveSelected}
+					pending={bulkAction.pending}
+					readableCount={summary.readable.length}
+					reopenableCount={summary.reopenable.length}
+					resolvableCount={summary.resolvable.length}
+					selectedCount={summary.selected.length}
+				/>
+			) : null}
 		</div>
 	);
 }
 
-/** Sticky selection bar shown at the top of the Threads overview while in bulk-select mode. */
-function BulkBar({
+/** Bottom-docked action bar shown while in Select mode so the top of the thread list never jumps. */
+function BulkDock({
 	selectedCount,
-	allVisibleSelected,
 	resolvableCount,
 	reopenableCount,
 	readableCount,
@@ -339,9 +385,6 @@ function BulkBar({
 	canArchive,
 	confirmArchive,
 	pending,
-	onSelectAll,
-	onClear,
-	onDone,
 	onResolve,
 	onReopen,
 	onMarkRead,
@@ -350,7 +393,6 @@ function BulkBar({
 	onCancelArchive,
 }: {
 	readonly selectedCount: number;
-	readonly allVisibleSelected: boolean;
 	readonly resolvableCount: number;
 	readonly reopenableCount: number;
 	readonly readableCount: number;
@@ -359,9 +401,6 @@ function BulkBar({
 	readonly canArchive: boolean;
 	readonly confirmArchive: boolean;
 	readonly pending: boolean;
-	readonly onSelectAll: () => void;
-	readonly onClear: () => void;
-	readonly onDone: () => void;
 	readonly onResolve: () => void;
 	readonly onReopen: () => void;
 	readonly onMarkRead: () => void;
@@ -371,45 +410,7 @@ function BulkBar({
 }) {
 	const { t } = useMessages(messages);
 	return (
-		<div className={styles.bulkBar} data-coordinator-bulk-bar="">
-			<div className={styles.bulkTop}>
-				<div className={styles.bulkMeta}>
-					<span className={styles.bulkCount} data-coordinator-bulk-count="">
-						{t("selectedCount", selectedCount)}
-					</span>
-					{!allVisibleSelected ? (
-						<Button
-							data-coordinator-bulk-select-all=""
-							density="compact"
-							disabled={pending}
-							hierarchy="tertiary"
-							onClick={onSelectAll}
-						>
-							{t("selectAll")}
-						</Button>
-					) : null}
-					{selectedCount > 0 ? (
-						<Button
-							data-coordinator-bulk-clear=""
-							density="compact"
-							disabled={pending}
-							hierarchy="tertiary"
-							onClick={onClear}
-						>
-							{t("clearSelection")}
-						</Button>
-					) : null}
-				</div>
-				<Button
-					data-coordinator-bulk-done=""
-					density="compact"
-					disabled={pending}
-					hierarchy="tertiary"
-					onClick={onDone}
-				>
-					{t("done")}
-				</Button>
-			</div>
+		<div className={styles.bulkDock} data-coordinator-bulk-bar="">
 			{confirmArchive ? (
 				<div className={styles.bulkConfirm} data-coordinator-bulk-confirm="" role="alert">
 					<span className={styles.bulkConfirmText}>{t("archiveConfirm", selectedCount)}</span>
@@ -492,7 +493,6 @@ function Folded({
 	count,
 	unread,
 	workspace,
-	checkbox,
 	actions,
 	children,
 }: {
@@ -501,7 +501,6 @@ function Folded({
 	/** Whether one of them has an answer the reader hasn't seen: said on the fold. */
 	readonly unread: boolean;
 	readonly workspace: WorkspaceId;
-	readonly checkbox: ReactNode;
 	readonly actions: ReactNode;
 	readonly children: readonly ReactNode[];
 }) {
@@ -516,16 +515,13 @@ function Folded({
 			render={<section />}
 		>
 			<div className={styles.headingRow}>
-				<div className={styles.headingLead}>
-					{checkbox}
-					<h3 className={styles.heading}>
-						<Collapsible.Trigger className={styles.fold} data-coordinator-fold="">
-							{t(group)} <span className={styles.count}>{count}</span>
-							{unread && !open ? <StatusMark reason={undefined} status="unread" /> : null}
-							{open ? <ExpandLessIcon /> : <ExpandMoreIcon />}
-						</Collapsible.Trigger>
-					</h3>
-				</div>
+				<h3 className={styles.heading}>
+					<Collapsible.Trigger className={styles.fold} data-coordinator-fold="">
+						{t(group)} <span className={styles.count}>{count}</span>
+						{unread && !open ? <StatusMark reason={undefined} status="unread" /> : null}
+						{open ? <ExpandLessIcon /> : <ExpandMoreIcon />}
+					</Collapsible.Trigger>
+				</h3>
 				{actions}
 			</div>
 			<Collapsible.Panel>{children}</Collapsible.Panel>
@@ -564,11 +560,8 @@ function Row({
 	// A question someone else is to answer: the reader's own stands under the row.
 	const state = thread.asking && thread.requests.length === 0 ? "waitsForAnswer" : stopped ? "stopped" : undefined;
 
-	const body = (
+	const wordsAndTime = (
 		<>
-			<span className={styles.mark}>
-				<StatusMark reason={reasonOf(thread.status)} status={thread.mark} />
-			</span>
 			<span className={styles.words}>
 				<span className={styles.nameLine}>
 					<span className={styles.name}>{thread.name}</span>
@@ -606,7 +599,7 @@ function Row({
 					data-unread={thread.mark === "unread" ? "" : undefined}
 					onClick={onSelectRowClick}
 				>
-					<span className={styles.rowCheck}>
+					<span className={styles.mark}>
 						<Checkbox.Root
 							aria-label={t("selectThread", thread.name)}
 							checked={selected}
@@ -616,7 +609,7 @@ function Row({
 							<Checkbox.Indicator />
 						</Checkbox.Root>
 					</span>
-					{body}
+					{wordsAndTime}
 				</div>
 			) : (
 				<a
@@ -625,7 +618,10 @@ function Row({
 					href={links.href({ kind: "workspace", workspace: thread.session })}
 					ref={link}
 				>
-					{body}
+					<span className={styles.mark}>
+						<StatusMark reason={reasonOf(thread.status)} status={thread.mark} />
+					</span>
+					{wordsAndTime}
 				</a>
 			)}
 			{selecting || resolve === undefined ? null : <ResolveInRow resolve={resolve} thread={thread} />}

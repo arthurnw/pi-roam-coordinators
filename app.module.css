@@ -147,13 +147,6 @@ a.goal:hover {
 	border: 0;
 }
 
-.tabActs {
-	flex: none;
-	display: inline-flex;
-	align-items: center;
-	gap: var(--semantic-dimension-space-gap-xx-small);
-}
-
 .badge {
 	display: inline-grid;
 	place-items: center;
@@ -218,8 +211,12 @@ a.goal:hover {
 	flex: 1;
 	display: flex;
 	flex-direction: column;
-	justify-content: center;
-	padding: var(--semantic-dimension-space-padding-xxx-large) var(--semantic-dimension-space-padding-x-large);
+	justify-content: flex-start;
+	padding: var(--semantic-dimension-space-padding-large) var(--panel-edge);
+}
+
+.empty > * {
+	padding-block-start: 0;
 }
 
 .overviewWrap {
@@ -228,38 +225,65 @@ a.goal:hover {
 	min-block-size: 100%;
 }
 
-.bulkBar {
+/* Single fixed-height utility bar nested below the tab list: Select at rest, selection count + Done in Select mode.
+ * Keeping identical height in both states ensures toggling Select causes zero vertical layout jump. */
+.threadsBar {
 	position: sticky;
 	inset-block-start: 0;
 	z-index: 2;
-	display: flex;
-	flex-direction: column;
-	gap: var(--semantic-dimension-space-gap-x-small);
-	padding: var(--semantic-dimension-space-padding-small) var(--panel-edge);
-	background: var(--semantic-color-background-surface);
-	border-block-end: var(--semantic-dimension-border-width-default) solid
-		color-mix(in srgb, var(--semantic-color-border-secondary) 55%, transparent);
-}
-
-.bulkTop {
+	flex: none;
 	display: flex;
 	align-items: center;
-	justify-content: space-between;
+	justify-content: flex-end;
 	gap: var(--semantic-dimension-space-gap-small);
+	block-size: 2.5rem;
+	box-sizing: border-box;
+	padding-inline: var(--panel-edge);
+	background: var(--semantic-color-background-surface);
+	border-block-end: var(--semantic-dimension-border-width-default) solid transparent;
+	transition: border-color var(--semantic-transition-feedback-duration, 100ms) ease;
+}
+
+.threadsBar[data-selecting] {
+	justify-content: space-between;
+	border-block-end-color: color-mix(in srgb, var(--semantic-color-border-secondary) 45%, transparent);
+}
+
+.selectTrigger,
+.barAct {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.selectTrigger:hover,
+.barAct:hover {
+	color: var(--semantic-color-text-primary);
 }
 
 .bulkMeta {
 	display: inline-flex;
 	align-items: center;
-	flex-wrap: wrap;
 	gap: var(--semantic-dimension-space-gap-x-small);
 	min-inline-size: 0;
+	white-space: nowrap;
 }
 
 .bulkCount {
 	color: var(--semantic-color-text-primary);
 	font: var(--semantic-typography-ui-secondary);
 	font-weight: 600;
+}
+
+/* Bottom-docked bulk action bar: stays anchored at the panel's lower edge without pushing the thread list down. */
+.bulkDock {
+	position: sticky;
+	inset-block-end: 0;
+	z-index: 2;
+	flex: none;
+	padding: var(--semantic-dimension-space-padding-small) var(--panel-edge);
+	background: var(--semantic-color-background-surface);
+	border-block-start: var(--semantic-dimension-border-width-default) solid
+		color-mix(in srgb, var(--semantic-color-border-secondary) 55%, transparent);
 }
 
 .bulkActs {
@@ -298,10 +322,12 @@ a.goal:hover {
 }
 
 .groups {
+	flex: 1;
 	display: flex;
 	flex-direction: column;
 	gap: var(--semantic-dimension-space-gap-large);
-	padding: var(--semantic-dimension-space-padding-large) var(--semantic-dimension-space-padding-medium);
+	padding: var(--semantic-dimension-space-padding-small) var(--semantic-dimension-space-padding-medium)
+		var(--semantic-dimension-space-padding-large);
 }
 
 .group {
@@ -318,13 +344,6 @@ a.goal:hover {
 	margin: 0 0 var(--semantic-dimension-space-gap-xx-small);
 	padding: 0 var(--semantic-dimension-space-padding-medium);
 	min-block-size: var(--semantic-dimension-size-small, 1.75rem);
-}
-
-.headingLead {
-	display: inline-flex;
-	align-items: center;
-	gap: var(--semantic-dimension-space-gap-small);
-	min-inline-size: 0;
 }
 
 .heading {
@@ -351,10 +370,6 @@ a.goal:hover {
 
 .headingAct:hover {
 	color: var(--semantic-color-text-primary);
-}
-
-.groupCheck {
-	flex: none;
 }
 
 .count {
@@ -425,13 +440,6 @@ a.goal:hover {
 
 .row[data-selected]:hover {
 	background: color-mix(in srgb, var(--semantic-color-background-fill-primary) 18%, transparent);
-}
-
-.rowCheck {
-	flex: none;
-	display: grid;
-	place-items: center;
-	block-size: 1lh;
 }
 
 .row:focus-visible,
