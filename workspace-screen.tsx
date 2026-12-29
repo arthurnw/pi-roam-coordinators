@@ -36,6 +36,7 @@ import { HoldState } from "./hold-state.tsx";
 import { messages } from "./messages.ts";
 import { COORDINATOR_READ, type CoordinatorHeld, Panel, PanelTabs } from "./panel.tsx";
 import { appRoute, CHAT, type Focus, type Route, type Shown, shownAt } from "./route.ts";
+import { useScratchpadPart } from "./scratchpad-tab.tsx";
 import { useThreads } from "./threads-held.ts";
 
 /** What the screen takes: the workspace, what its address names (`focus`, `target`) and the app's piece. */
@@ -80,6 +81,7 @@ function Ready({
 }: WorkspaceScreenProps & { readonly held: CoordinatorHeld; readonly coordinator: CoordinatorId }) {
 	const { t } = useMessages(messages);
 	const narrow = useNarrowViewport();
+	const hasScratchpad = useScratchpadPart() !== undefined;
 	useMarkCoordinatorScreen();
 	const own = held.data.session;
 	const shown = useMemo(() => shownAt(route.value, focus, own), [route.value, focus, own]);
@@ -124,15 +126,22 @@ function Ready({
 				) : null}
 			</div>
 		);
+	const phoneTabs = hasScratchpad ? PHONE_TABS_WITH_SCRATCHPAD : PHONE_TABS;
+	const phoneTab = shown.kind === "scratchpad" && !hasScratchpad ? "threads" : shown.kind;
 	return (
 		<div className={styles.screen} data-coordinator-screen={workspace}>
 			{title}
-			<Tabs.Root className={styles.phone} value={shown.kind}>
-				<PanelTabs tabs={PHONE_TABS} waiting={waiting} workspace={workspace} />
+			<Tabs.Root className={styles.phone} value={phoneTab}>
+				<PanelTabs tabs={phoneTabs} waiting={waiting} workspace={workspace} />
 				{/* One panel, its content the tab's: a panel per tab lingers a frame beside the next, which jumps. */}
-				<Tabs.Panel className={shown.kind === "chat" ? styles.chat : styles.body} value={shown.kind}>
-					{shown.kind === "chat" && fresh ? <FirstWords /> : null}
-					{shown.kind === "chat" ? chat : panel}
+				<Tabs.Panel
+					className={
+						phoneTab === "chat" ? styles.chat : phoneTab === "scratchpad" ? styles.scratchpadBody : styles.body
+					}
+					value={phoneTab}
+				>
+					{phoneTab === "chat" && fresh ? <FirstWords /> : null}
+					{phoneTab === "chat" ? chat : panel}
 				</Tabs.Panel>
 			</Tabs.Root>
 			<CornerAvatar coordinator={coordinator} name={name} state={avatarState} />
@@ -141,10 +150,11 @@ function Ready({
 }
 
 const PHONE_TABS = ["chat", "threads", "context"] as const;
+const PHONE_TABS_WITH_SCRATCHPAD = ["chat", "threads", "context", "scratchpad"] as const;
 
 /** Whether `shown` is one of a phone's tabs; anything else fills the screen. */
 function isTab(shown: Shown): boolean {
-	return shown.kind === "chat" || shown.kind === "threads" || shown.kind === "context";
+	return shown.kind === "chat" || shown.kind === "threads" || shown.kind === "context" || shown.kind === "scratchpad";
 }
 
 /** The chat with the coordinator: its session's own view, without a session's header and side views. */

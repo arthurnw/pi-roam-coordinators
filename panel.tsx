@@ -29,6 +29,7 @@ import { useMayMakeIn } from "./makes.ts";
 import { messages } from "./messages.ts";
 import { Overview } from "./overview.tsx";
 import { type AppRoute, appRoute, CHAT, type Route, type Shown } from "./route.ts";
+import { ScratchpadTab, useScratchpadPart } from "./scratchpad-tab.tsx";
 import { ClosedThread } from "./slots.ts";
 import { type ThreadActs, ThreadHead } from "./thread-head.tsx";
 import type { ThreadsHeld } from "./threads-held.ts";
@@ -57,6 +58,7 @@ export function Panel(props: PanelProps) {
 		case "chat":
 		case "threads":
 		case "context":
+		case "scratchpad":
 			return <Lists {...props} />;
 		case "new":
 			return (
@@ -89,32 +91,38 @@ export function Panel(props: PanelProps) {
 const THREADS: AppRoute = { kind: "threads" };
 const CONTEXT: AppRoute = { kind: "context" };
 
-/** The two lists: on a desktop under tabs of their own, on a phone under the screen's. */
+/** The lists (and Scratchpad, when enabled): on a desktop under tabs of their own, on a phone under the screen's. */
 function Lists({ workspace, held, threads, shown }: PanelProps) {
 	const narrow = useNarrowViewport();
-	const context = shown.kind === "context";
-	const list = context ? (
-		<ContextTab workspace={workspace} />
-	) : (
-		<Overview resolve={held.can.mark} threads={threads} workspace={workspace} />
-	);
-	if (narrow) return list;
-	const tab = context ? "context" : "threads";
+	const hasScratchpad = useScratchpadPart() !== undefined;
+	const tab =
+		shown.kind === "context" ? "context" : shown.kind === "scratchpad" && hasScratchpad ? "scratchpad" : "threads";
+	const content =
+		tab === "context" ? (
+			<ContextTab workspace={workspace} />
+		) : tab === "scratchpad" ? (
+			<ScratchpadTab session={held.data.session} />
+		) : (
+			<Overview resolve={held.can.mark} threads={threads} workspace={workspace} />
+		);
+	if (narrow) return content;
+	const tabs = hasScratchpad ? DESKTOP_TABS_WITH_SCRATCHPAD : DESKTOP_TABS;
 	const waiting = threads.kind === "ready" ? threads.groups.get("waiting")!.length : 0;
 	return (
 		<Tabs.Root className={styles.panel} value={tab}>
-			<PanelTabs tabs={DESKTOP_TABS} waiting={waiting} workspace={workspace} />
-			<Tabs.Panel className={styles.body} value={tab}>
-				{list}
+			<PanelTabs tabs={tabs} waiting={waiting} workspace={workspace} />
+			<Tabs.Panel className={tab === "scratchpad" ? styles.scratchpadBody : styles.body} value={tab}>
+				{content}
 			</Tabs.Panel>
 		</Tabs.Root>
 	);
 }
 
 const DESKTOP_TABS = ["threads", "context"] as const;
+const DESKTOP_TABS_WITH_SCRATCHPAD = ["threads", "context", "scratchpad"] as const;
 
-/** A tab: the chat (on a phone), the threads with how many wait for the reader, what was made. */
-export type TabName = "chat" | "threads" | "context";
+/** A tab: the chat (on a phone), the threads with how many wait for the reader, what was made, or the scratchpad. */
+export type TabName = "chat" | "threads" | "context" | "scratchpad";
 
 /** The tabs, each a step of its own, and New thread at their end for someone who may start one. */
 export function PanelTabs({

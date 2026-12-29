@@ -14,6 +14,7 @@ export type AppRoute =
 	| { readonly kind: "chat" }
 	| { readonly kind: "threads" }
 	| { readonly kind: "context" }
+	| { readonly kind: "scratchpad" }
 	| { readonly kind: "new" }
 	| { readonly kind: "settings" };
 
@@ -32,6 +33,7 @@ export const appRoute: RouteShape<AppRoute> = {
 		switch (first) {
 			case "~threads":
 			case "~context":
+			case "~scratchpad":
 			case "~new":
 			case "~settings":
 				return segments.length === 1 ? { value: { kind: KINDS[first] }, inner: [] } : undefined;
@@ -42,13 +44,20 @@ export const appRoute: RouteShape<AppRoute> = {
 	format: (value) => (value.kind === "chat" ? [] : [`~${value.kind}`]),
 };
 
-const KINDS = { "~threads": "threads", "~context": "context", "~new": "new", "~settings": "settings" } as const;
+const KINDS = {
+	"~threads": "threads",
+	"~context": "context",
+	"~scratchpad": "scratchpad",
+	"~new": "new",
+	"~settings": "settings",
+} as const;
 
 /** What a coordinated workspace shows beside its chat. */
 export type Shown =
 	| { readonly kind: "chat" }
 	| { readonly kind: "threads" }
 	| { readonly kind: "context" }
+	| { readonly kind: "scratchpad" }
 	| { readonly kind: "new" }
 	| { readonly kind: "thread"; readonly session: SessionId }
 	| { readonly kind: "target"; readonly target: Extract<Target, { readonly kind: "workspace" | "thing" }> };
