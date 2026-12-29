@@ -23,6 +23,7 @@ import {
 import { TimeAgo } from "@earendil-works/pi-roam/v1/web/sessions";
 import { useMemo } from "react";
 import styles from "./app.module.css";
+import { WorkspaceAvatar } from "./avatars/workspace-avatar.tsx";
 import { CoordinatedWorkspace } from "./contract.ts";
 import { useCoordinators, usePiToMakeIn } from "./coordinators.ts";
 import { HoldState } from "./hold-state.tsx";
@@ -165,6 +166,9 @@ function PlaceRow({
 			data-coordinator-place={row.workspace}
 			href={links.href({ kind: "workspace", workspace: row.workspace })}
 		>
+			<span className={styles.homeAvatar} data-coordinator-row-avatar="">
+				<WorkspaceAvatar className={styles.homeAvatarGraphic} name={row.name} size={28} workspace={row.workspace} />
+			</span>
 			<span className={styles.words}>
 				<span className={styles.name}>{row.name}</span>
 				<span className={styles.line}>

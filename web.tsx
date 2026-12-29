@@ -16,12 +16,13 @@ import {
 	useHost,
 	workspacePage,
 } from "@earendil-works/pi-roam/v1/web";
-import { CodingRailActions } from "@earendil-works/pi-roam/v1/web/coding";
+import { CodingRailActions, CodingRailRows } from "@earendil-works/pi-roam/v1/web/coding";
 import { switchesPage } from "@earendil-works/pi-roam/v1/web/harness";
 import { homePart } from "@earendil-works/pi-roam/v1/web/home";
 import { entryRenderer, SessionParts } from "@earendil-works/pi-roam/v1/web/transcript";
 import { useEffect } from "react";
 import { CoordinatorAppView } from "./app.tsx";
+import { CoordinatorRailIcon } from "./avatars/workspace-avatar.tsx";
 import { coordinatorCards } from "./cards.ts";
 import {
 	COORDINATOR_SWITCHES,
@@ -128,6 +129,12 @@ export default defineFacet((_host, self) => {
 	});
 	self.contribute(SessionParts, [
 		{ slot: "header", part: coordinatorPlugin.id("thread-head"), component: ThreadHeadItem },
+	]);
+	self.contribute(CodingRailRows, [
+		{
+			kind: CoordinatedWorkspace.name,
+			icon: CoordinatorRailIcon,
+		},
 	]);
 	self.contribute(CodingRailActions, [
 		{

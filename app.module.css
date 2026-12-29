@@ -247,6 +247,26 @@ a.goal:hover {
 	block-size: var(--semantic-dimension-size-icon-small);
 }
 
+/* Coordinator avatar slot on home rows: 28px square, centered vertically; fallback icon sized to match standard icons. */
+.homeAvatar {
+	flex: none;
+	align-self: center;
+	display: grid;
+	place-items: center;
+	inline-size: 1.75rem;
+	block-size: 1.75rem;
+	color: var(--semantic-color-icon-secondary);
+}
+
+.homeAvatarGraphic {
+	flex: none;
+}
+
+.homeAvatar > svg:not(.homeAvatarGraphic) {
+	inline-size: var(--semantic-dimension-size-icon);
+	block-size: var(--semantic-dimension-size-icon);
+}
+
 /* The comet, centred in the slot it stands in and in the text's colour, as in Coding's rail. */
 .working {
 	display: inline-flex;
