@@ -121,6 +121,23 @@ export const messages = coordinatorPlugin.messages({
 		spendCoordinatorChat: "Coordinator chat",
 		spendLoadingCount: (count: number) =>
 			count === 1 ? "Loading 1 session…" : `Loading ${formatNumber(count)} sessions…`,
+		select: "Select",
+		done: "Done",
+		selectAll: "Select all",
+		clearSelection: "Clear",
+		selectedCount: (count: number) => `${formatNumber(count)} selected`,
+		resolveAll: "Resolve all",
+		markAllRead: "Mark all read",
+		markRead: "Mark read",
+		archive: "Archive",
+		cancel: "Cancel",
+		archiveConfirm: (count: number) =>
+			count === 1
+				? "Archive 1 thread? It stays hidden until restored."
+				: `Archive ${formatNumber(count)} threads? They stay hidden until restored.`,
+		archiveConfirmAction: (count: number) => (count === 1 ? "Archive 1" : `Archive ${formatNumber(count)}`),
+		selectGroup: (name: string) => `Select all in ${name}`,
+		selectThread: (name: string) => `Select ${name}`,
 	},
 	de: {
 		app: "Koordinator",
@@ -224,6 +241,23 @@ export const messages = coordinatorPlugin.messages({
 		spendCoordinatorChat: "Koordinator-Chat",
 		spendLoadingCount: (count: number) =>
 			count === 1 ? "1 Sitzung wird geladen…" : `${formatNumber(count)} Sitzungen werden geladen…`,
+		select: "Auswählen",
+		done: "Fertig",
+		selectAll: "Alle auswählen",
+		clearSelection: "Leeren",
+		selectedCount: (count: number) => `${formatNumber(count)} ausgewählt`,
+		resolveAll: "Alle erledigen",
+		markAllRead: "Alle gelesen",
+		markRead: "Als gelesen",
+		archive: "Archivieren",
+		cancel: "Abbrechen",
+		archiveConfirm: (count: number) =>
+			count === 1
+				? "1 Thread archivieren? Er bleibt verborgen, bis er wiederhergestellt wird."
+				: `${formatNumber(count)} Threads archivieren? Sie bleiben verborgen, bis sie wiederhergestellt werden.`,
+		archiveConfirmAction: (count: number) => (count === 1 ? "1 archivieren" : `${formatNumber(count)} archivieren`),
+		selectGroup: (name: string) => `Alle in ${name} auswählen`,
+		selectThread: (name: string) => `${name} auswählen`,
 	},
 });
 

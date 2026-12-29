@@ -15,3 +15,6 @@ export const ResolvedOpen = web.pageSlot<boolean>("resolved-open", {
 
 /** The thread closed last in a workspace, until its row has the focus. */
 export const ClosedThread = web.pageSlot<SessionId | undefined>("closed-thread", { initial: undefined });
+
+/** Whether the Threads tab is in bulk-select mode for a workspace (ephemeral per visit). */
+export const ThreadsSelecting = web.pageSlot<boolean>("threads-selecting", { initial: false });

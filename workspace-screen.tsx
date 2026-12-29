@@ -39,7 +39,7 @@ import "./hide-acks.css";
 import { useHideCoordinatorAcks } from "./hide-acks.ts";
 import { HoldState } from "./hold-state.tsx";
 import { messages } from "./messages.ts";
-import { COORDINATOR_READ, type CoordinatorHeld, Panel, PanelTabs } from "./panel.tsx";
+import { COORDINATOR_READ, type CoordinatorHeld, Panel, PanelTabs, type TabName } from "./panel.tsx";
 import { appRoute, CHAT, type Focus, type Route, type Shown, shownAt } from "./route.ts";
 import { useScratchpadPart } from "./scratchpad-tab.tsx";
 import { CoordinatorSpend } from "./spend.tsx";
@@ -197,12 +197,19 @@ function Ready({
 		);
 	const phoneTabs = hasScratchpad ? PHONE_TABS_WITH_SCRATCHPAD : PHONE_TABS;
 	const phoneTab = shown.kind === "scratchpad" && !hasScratchpad ? "threads" : shown.kind;
+	const threadCount = threads.kind === "ready" ? threads.count : 0;
 	return (
 		<SessionSideProvider value={side}>
 			<div className={styles.screen} data-coordinator-screen={workspace}>
 				{title}
 				<Tabs.Root className={styles.phone} value={phoneTab}>
-					<PanelTabs tabs={phoneTabs} waiting={waiting} workspace={workspace} />
+					<PanelTabs
+						activeTab={phoneTab}
+						tabs={phoneTabs}
+						threadCount={threadCount}
+						waiting={waiting}
+						workspace={workspace}
+					/>
 					{/* One panel, its content the tab's: a panel per tab lingers a frame beside the next, which jumps. */}
 					<Tabs.Panel
 						className={
@@ -240,7 +247,7 @@ const PHONE_TABS = ["chat", "threads", "context"] as const;
 const PHONE_TABS_WITH_SCRATCHPAD = ["chat", "threads", "context", "scratchpad"] as const;
 
 /** Whether `shown` is one of a phone's tabs; anything else fills the screen. */
-function isTab(shown: Shown): boolean {
+function isTab(shown: Shown): shown is { readonly kind: TabName } {
 	return shown.kind === "chat" || shown.kind === "threads" || shown.kind === "context" || shown.kind === "scratchpad";
 }
 

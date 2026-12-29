@@ -147,6 +147,13 @@ a.goal:hover {
 	border: 0;
 }
 
+.tabActs {
+	flex: none;
+	display: inline-flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-xx-small);
+}
+
 .badge {
 	display: inline-grid;
 	place-items: center;
@@ -215,6 +222,81 @@ a.goal:hover {
 	padding: var(--semantic-dimension-space-padding-xxx-large) var(--semantic-dimension-space-padding-x-large);
 }
 
+.overviewWrap {
+	display: flex;
+	flex-direction: column;
+	min-block-size: 100%;
+}
+
+.bulkBar {
+	position: sticky;
+	inset-block-start: 0;
+	z-index: 2;
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	padding: var(--semantic-dimension-space-padding-small) var(--panel-edge);
+	background: var(--semantic-color-background-surface);
+	border-block-end: var(--semantic-dimension-border-width-default) solid
+		color-mix(in srgb, var(--semantic-color-border-secondary) 55%, transparent);
+}
+
+.bulkTop {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--semantic-dimension-space-gap-small);
+}
+
+.bulkMeta {
+	display: inline-flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	min-inline-size: 0;
+}
+
+.bulkCount {
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-secondary);
+	font-weight: 600;
+}
+
+.bulkActs {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-x-small);
+}
+
+.bulkConfirm {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--semantic-dimension-space-gap-small);
+	padding: var(--semantic-dimension-space-padding-x-small) var(--semantic-dimension-space-padding-small);
+	border-radius: var(--semantic-dimension-radius-medium);
+	background: color-mix(in srgb, var(--semantic-color-background-fill-secondary-negative) 55%, transparent);
+	box-shadow: inset 0 0 0 var(--semantic-dimension-border-width-default)
+		color-mix(in srgb, var(--semantic-color-border-negative) 35%, transparent);
+}
+
+.bulkConfirmText {
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.bulkConfirmActs {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-x-small);
+}
+
+.bulkError {
+	padding: var(--semantic-dimension-space-padding-small) var(--panel-edge) 0;
+}
+
 .groups {
 	display: flex;
 	flex-direction: column;
@@ -228,12 +310,51 @@ a.goal:hover {
 	gap: var(--semantic-dimension-space-gap-xx-small);
 }
 
-.heading {
+.headingRow {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--semantic-dimension-space-gap-small);
 	margin: 0 0 var(--semantic-dimension-space-gap-xx-small);
-	padding: var(--semantic-dimension-space-padding-xx-small) var(--semantic-dimension-space-padding-medium);
+	padding: 0 var(--semantic-dimension-space-padding-medium);
+	min-block-size: var(--semantic-dimension-size-small, 1.75rem);
+}
+
+.headingLead {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-small);
+	min-inline-size: 0;
+}
+
+.heading {
+	margin: 0;
+	padding: var(--semantic-dimension-space-padding-xx-small) 0;
 	color: var(--semantic-color-text-secondary);
 	font: var(--semantic-typography-ui-secondary);
 	font-weight: 500;
+}
+
+.headingActs {
+	flex: none;
+	display: inline-flex;
+	align-items: center;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	gap: var(--semantic-dimension-space-gap-xx-small);
+}
+
+.headingAct {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.headingAct:hover {
+	color: var(--semantic-color-text-primary);
+}
+
+.groupCheck {
+	flex: none;
 }
 
 .count {
@@ -291,6 +412,26 @@ a.goal:hover {
 
 .row:active {
 	background: var(--semantic-color-background-fill-ghost-neutral-active);
+}
+
+.row[data-selecting] {
+	cursor: pointer;
+	user-select: none;
+}
+
+.row[data-selected] {
+	background: color-mix(in srgb, var(--semantic-color-background-fill-primary) 12%, transparent);
+}
+
+.row[data-selected]:hover {
+	background: color-mix(in srgb, var(--semantic-color-background-fill-primary) 18%, transparent);
+}
+
+.rowCheck {
+	flex: none;
+	display: grid;
+	place-items: center;
+	block-size: 1lh;
 }
 
 .row:focus-visible,

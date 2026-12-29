@@ -30,7 +30,7 @@ import { messages } from "./messages.ts";
 import { Overview } from "./overview.tsx";
 import { type AppRoute, appRoute, CHAT, type Route, type Shown } from "./route.ts";
 import { ScratchpadTab, useScratchpadPart } from "./scratchpad-tab.tsx";
-import { ClosedThread } from "./slots.ts";
+import { ClosedThread, ThreadsSelecting } from "./slots.ts";
 import { type ThreadActs, ThreadHead } from "./thread-head.tsx";
 import type { ThreadsHeld } from "./threads-held.ts";
 
@@ -108,9 +108,10 @@ function Lists({ workspace, held, threads, shown }: PanelProps) {
 	if (narrow) return content;
 	const tabs = hasScratchpad ? DESKTOP_TABS_WITH_SCRATCHPAD : DESKTOP_TABS;
 	const waiting = threads.kind === "ready" ? threads.groups.get("waiting")!.length : 0;
+	const threadCount = threads.kind === "ready" ? threads.count : 0;
 	return (
 		<Tabs.Root className={styles.panel} value={tab}>
-			<PanelTabs tabs={tabs} waiting={waiting} workspace={workspace} />
+			<PanelTabs activeTab={tab} tabs={tabs} threadCount={threadCount} waiting={waiting} workspace={workspace} />
 			<Tabs.Panel className={tab === "scratchpad" ? styles.scratchpadBody : styles.body} value={tab}>
 				{content}
 			</Tabs.Panel>
@@ -124,22 +125,30 @@ const DESKTOP_TABS_WITH_SCRATCHPAD = ["threads", "context", "scratchpad"] as con
 /** A tab: the chat (on a phone), the threads with how many wait for the reader, what was made, or the scratchpad. */
 export type TabName = "chat" | "threads" | "context" | "scratchpad";
 
-/** The tabs, each a step of its own, and New thread at their end for someone who may start one. */
+/** The tabs, each a step of its own, and Select / New thread at their end. */
 export function PanelTabs({
 	tabs,
+	activeTab,
 	waiting,
+	threadCount,
 	workspace,
 }: {
 	readonly tabs: readonly TabName[];
+	readonly activeTab: TabName;
 	readonly waiting: number;
+	readonly threadCount: number;
 	readonly workspace: WorkspaceId;
 }) {
 	const { t } = useMessages(messages);
 	const links = useLinks();
 	const narrow = useNarrowViewport();
 	const starts = useMayMakeIn(workspace, SessionWorkspace);
-	const open = (route: AppRoute) =>
+	const [selecting, setSelecting] = usePageSlot(ThreadsSelecting, workspace);
+	const open = (route: AppRoute) => {
+		if (selecting) setSelecting(false);
 		links.open({ kind: "workspace", workspace }, { kind: "piece", piece: appRoute.format(route) });
+	};
+	const showSelect = activeTab === "threads" && threadCount > 0 && !selecting;
 	return (
 		<div className={styles.tabs}>
 			<Tabs.List>
@@ -160,20 +169,39 @@ export function PanelTabs({
 				))}
 				<Tabs.Indicator />
 			</Tabs.List>
-			{!starts ? null : narrow ? (
-				<IconButton
-					aria-label={t("newThread")}
-					data-coordinator-new=""
-					hierarchy="tertiary"
-					onClick={() => open(NEW)}
-				>
-					<AddIcon />
-				</IconButton>
-			) : (
-				<Button data-coordinator-new="" hierarchy="tertiary" iconStart={<AddIcon />} onClick={() => open(NEW)}>
-					{t("newThread")}
-				</Button>
-			)}
+			{showSelect || starts ? (
+				<div className={styles.tabActs}>
+					{showSelect ? (
+						<Button
+							data-coordinator-select=""
+							density="compact"
+							hierarchy="tertiary"
+							onClick={() => setSelecting(true)}
+						>
+							{t("select")}
+						</Button>
+					) : null}
+					{!starts ? null : narrow ? (
+						<IconButton
+							aria-label={t("newThread")}
+							data-coordinator-new=""
+							hierarchy="tertiary"
+							onClick={() => open(NEW)}
+						>
+							<AddIcon />
+						</IconButton>
+					) : (
+						<Button
+							data-coordinator-new=""
+							hierarchy="tertiary"
+							iconStart={<AddIcon />}
+							onClick={() => open(NEW)}
+						>
+							{t("newThread")}
+						</Button>
+					)}
+				</div>
+			) : null}
 		</div>
 	);
 }

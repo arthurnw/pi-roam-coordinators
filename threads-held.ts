@@ -2,10 +2,10 @@
 // coordinator's own, by group (`groups.ts`), from the workspace's children, the Coordinator's notes and the reader's own
 // Inbox.
 
-import type { RequestView } from "@earendil-works/pi-roam/v1";
+import type { RequestView, Workspace } from "@earendil-works/pi-roam/v1";
 import { NO_TIME, type SessionId, sessionOf, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { ReadAt, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
-import { useWorkspace } from "@earendil-works/pi-roam/v1/web";
+import { type Access, useWorkspace } from "@earendil-works/pi-roam/v1/web";
 import { markOf, type RowStatus } from "@earendil-works/pi-roam/v1/web/sessions";
 import { useMemo } from "react";
 import { type Group, groupThreads, type Thread, type ThreadRow } from "./groups.ts";
@@ -22,6 +22,8 @@ export type ThreadsHeld =
 			readonly count: number;
 			/** Nothing was said here yet: no thread, and no answer of the coordinator's. */
 			readonly fresh: boolean;
+			/** What a reader who may archive child threads does it with. */
+			readonly move: Access<typeof Workspace, "move"> | undefined;
 	  };
 
 const CHILDREN = ["children"] as const;
@@ -49,7 +51,7 @@ export function useThreads(workspace: WorkspaceId, held: CoordinatorHeld): Threa
 		const chat = hold.held.data.children.rows.find((row) => sessionOf(row.workspace) === own)?.presence;
 		const quiet =
 			chat?.kind === "present" && chat.attention === "none" && (chat.summary?.answeredAt ?? NO_TIME) === NO_TIME;
-		return { kind: "ready", groups, count: rows.length, fresh: rows.length === 0 && quiet };
+		return { kind: "ready", groups, count: rows.length, fresh: rows.length === 0 && quiet, move: hold.held.can.move };
 	}, [hold, notes, own, requests]);
 }
 
