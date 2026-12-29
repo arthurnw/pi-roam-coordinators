@@ -1,8 +1,9 @@
 // Floating corner avatar for coordinator & worker panes: pointer-tracking eyes, click-through, fades when pointer is over it.
 
 import { idOf, type WorkspaceId } from "@earendil-works/pi-roam/v1";
+import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { useHeld, useNarrowViewport, useThings, useWorkspace } from "@earendil-works/pi-roam/v1/web";
-import { useRoute } from "@earendil-works/pi-roam/v1/web/kit";
+import { useModalRouteView, useRoute } from "@earendil-works/pi-roam/v1/web/kit";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { CoordinatorAvatar } from "./avatars/coordinator-avatar.tsx";
@@ -59,15 +60,38 @@ export function CornerAvatar({
 }) {
 	const hold = useHeld(CoordinatorExtras, { coordinator }, EXTRAS_MEMBERS);
 	const narrow = useNarrowViewport();
+	const modal = useModalRouteView();
 	const ref = useRef<HTMLDivElement>(null);
 	const [faded, setFaded] = useState(false);
+	const [portalTarget, setPortalTarget] = useState<Element | null>(() =>
+		typeof document !== "undefined" ? document.querySelector("main") : null,
+	);
 
 	const extras = hold.kind === "ready" ? hold.held.data.extras : undefined;
 	const corner = extras?.cornerAvatar ?? "off";
 	const avatar = extras?.avatar ?? null;
+	const visible = Boolean(avatar) && corner !== "off" && modal.kind === "none";
+	const target = portalTarget?.isConnected
+		? portalTarget
+		: typeof document !== "undefined"
+			? document.querySelector("main")
+			: null;
 
 	useEffect(() => {
-		if (!avatar || corner === "off") return;
+		if (typeof document === "undefined" || target) return;
+		const observer = new MutationObserver(() => {
+			const main = document.querySelector("main");
+			if (main) {
+				setPortalTarget(main);
+				observer.disconnect();
+			}
+		});
+		observer.observe(document.body, { childList: true, subtree: true });
+		return () => observer.disconnect();
+	}, [target]);
+
+	useEffect(() => {
+		if (!visible) return;
 		const onMove = (e: PointerEvent) => {
 			const el = ref.current;
 			if (!el) return;
@@ -78,21 +102,20 @@ export function CornerAvatar({
 		};
 		window.addEventListener("pointermove", onMove, { passive: true });
 		return () => window.removeEventListener("pointermove", onMove);
-	}, [avatar, corner]);
+	}, [visible]);
 
-	if (!avatar || corner === "off") return null;
+	if (!visible || !target) return null;
 
-	const node = (
+	return createPortal(
 		<div
 			className={`coord-corner-avatar ${corner} ${placement}${faded ? " faded" : ""}`}
 			data-coordinator-corner-avatar={placement}
 			ref={ref}
 		>
 			<CoordinatorAvatar avatar={avatar} name={name} size={narrow ? 56 : 96} state={state} track />
-		</div>
+		</div>,
+		target,
 	);
-
-	return typeof document !== "undefined" ? createPortal(node, document.body) : node;
 }
 
 /**
@@ -102,12 +125,28 @@ export function CornerAvatar({
 export function SessionCornerAvatarHold() {
 	const inCoordinatorScreen = useSyncExternalStore(subscribeCoordinatorScreen, isInCoordinatorScreen, () => false);
 	const route = useRoute();
-	if (inCoordinatorScreen) return null;
+	const modal = useModalRouteView();
+	if (inCoordinatorScreen || modal.kind !== "none") return null;
 	if (route.kind !== "target") return null;
+	if (route.target.kind !== "workspace") return null;
 	if (route.face.kind === "settings") return null;
 	if (route.face.kind === "app" && route.face.app === CoordinatorApp) return null;
 	const parentId = route.path.length >= 2 ? route.path[route.path.length - 2] : undefined;
 	if (!parentId) return null;
+	return <SessionWorkspaceCornerAvatar parentId={parentId} workspace={route.target.workspace} />;
+}
+
+function SessionWorkspaceCornerAvatar({
+	workspace,
+	parentId,
+}: {
+	readonly workspace: WorkspaceId;
+	readonly parentId: WorkspaceId;
+}) {
+	const target = useWorkspace(workspace, INFO);
+	const isSession =
+		target.kind === "ready" && target.held.data.info.present && target.held.data.info.kind === SessionWorkspace.name;
+	if (!isSession) return null;
 	return <ParentCornerAvatar parentId={parentId} />;
 }
 

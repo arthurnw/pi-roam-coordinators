@@ -2,7 +2,8 @@
 
 .coord-corner-avatar {
 	position: fixed;
-	z-index: 40;
+	/* Stays inside Pi Roam's isolated <main> stacking context, below chrome headers, drawers, sheets, popovers, and modals. */
+	z-index: 2;
 	pointer-events: none;
 	transition: opacity 160ms ease;
 	opacity: 0.92;

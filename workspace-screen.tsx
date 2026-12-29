@@ -119,7 +119,9 @@ function Ready({
 		return (
 			<div className={styles.screen} data-coordinator-screen={workspace}>
 				{panel}
-				<CornerAvatar coordinator={coordinator} name={name} placement="panel" state={avatarState} />
+				{shown.kind === "thread" ? (
+					<CornerAvatar coordinator={coordinator} name={name} placement="panel" state={avatarState} />
+				) : null}
 			</div>
 		);
 	return (
