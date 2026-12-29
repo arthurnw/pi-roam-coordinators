@@ -3,8 +3,9 @@
 .coord-rail-list {
 	display: flex;
 	flex-direction: column;
-	gap: 1px;
+	gap: 2px;
 	padding-block: 2px;
+	background: transparent;
 }
 
 .coord-rail-item {
@@ -13,6 +14,7 @@
 	gap: var(--semantic-dimension-space-gap-small);
 	padding: var(--semantic-dimension-space-padding-x-small) var(--semantic-dimension-space-padding-small);
 	border-radius: var(--semantic-dimension-radius-small);
+	background: transparent;
 	color: var(--semantic-color-text-primary);
 	font: var(--semantic-typography-ui-secondary);
 	text-decoration: none;
