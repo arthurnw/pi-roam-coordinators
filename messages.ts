@@ -76,6 +76,7 @@ export const messages = coordinatorPlugin.messages({
 		promoteToCoordinator: "Promote to coordinator",
 		noneShared: "A coordinator someone shares with you shows here. A single thread shared with you is in Coding.",
 		openCoding: "Open Coding",
+		coding: "Coding",
 		openThread: "Open thread",
 		guestNote: "You see one thread here, not the coordinator it belongs to.",
 		toolsTitle: "Coordinator tools",
@@ -157,6 +158,7 @@ export const messages = coordinatorPlugin.messages({
 		noneShared:
 			"Ein Koordinator, den jemand mit dir teilt, erscheint hier. Ein einzelner Thread, der mit dir geteilt ist, steht in Coding.",
 		openCoding: "Coding öffnen",
+		coding: "Coding",
 		openThread: "Thread öffnen",
 		guestNote: "Du siehst hier einen Thread, nicht den Koordinator, zu dem er gehört.",
 		toolsTitle: "Koordinator-Werkzeuge",

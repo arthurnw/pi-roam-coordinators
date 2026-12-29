@@ -2,41 +2,91 @@
 // its threads (`workspace-screen.tsx`). At home, or at Pi: the coordinators the reader sees anywhere (`home.tsx`).
 // Anywhere else it says that it can't show the place.
 
-import { Container } from "@earendil-works/elanor-react";
-import { type SessionId, sessionOf } from "@earendil-works/pi-roam/v1";
+import { ButtonLink, Container } from "@earendil-works/elanor-react";
+import { type PathRow, Pi, type SessionId, sessionOf } from "@earendil-works/pi-roam/v1";
+import { CodingApp } from "@earendil-works/pi-roam/v1/coding";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
-import { AppCannotShow, type AppProps, type Target } from "@earendil-works/pi-roam/v1/web";
+import {
+	AppCannotShow,
+	type AppProps,
+	DockToRightIcon,
+	homePath,
+	type Target,
+	useLinkHref,
+	useLinks,
+	useMessages,
+} from "@earendil-works/pi-roam/v1/web";
+import { TitleBarItem } from "@earendil-works/pi-roam/v1/web/chrome";
 import styles from "./app.module.css";
 import { CoordinatedWorkspace, CoordinatorApp } from "./contract.ts";
 import { GuestScreen } from "./guest.tsx";
 import { CoordinatorsHome } from "./home.tsx";
+import { messages } from "./messages.ts";
+import { coordinatorPlugin } from "./plugin.ts";
 import type { AppRoute, Focus } from "./route.ts";
 import { WorkspaceScreen } from "./workspace-screen.tsx";
 
 /** The app (see the file's head). */
 export function CoordinatorAppView({ path, focus, route }: AppProps<AppRoute>) {
 	const at = path.findLast(({ kind }) => kind === CoordinatedWorkspace.name);
-	if (at === undefined)
-		return path.length <= 1 && (focus === null || focus.kind === "workspace") ? (
-			<CoordinatorsHome />
+	const body =
+		at === undefined ? (
+			path.length <= 1 && (focus === null || focus.kind === "workspace") ? (
+				<CoordinatorsHome />
+			) : (
+				<Container className={styles.page}>
+					{focus === null ? null : <AppCannotShow app={CoordinatorApp} target={focus} />}
+				</Container>
+			)
+		) : !at.present ? (
+			<GuestScreen session={sessionIn(path)} />
 		) : (
-			<Container className={styles.page}>
-				{focus === null ? null : <AppCannotShow app={CoordinatorApp} target={focus} />}
-			</Container>
+			<WorkspaceScreen
+				focus={focusOf(focus, at.workspace, sessionIn(path))}
+				key={at.workspace}
+				name={at.name}
+				route={route}
+				target={focus}
+				workspace={at.workspace}
+			/>
 		);
-	const last = path.at(-1);
-	const session = last?.kind === SessionWorkspace.name ? sessionOf(last.workspace) : undefined;
-	if (!at.present) return <GuestScreen session={session} />;
 	return (
-		<WorkspaceScreen
-			focus={focusOf(focus, at.workspace, session)}
-			key={at.workspace}
-			name={at.name}
-			route={route}
-			target={focus}
-			workspace={at.workspace}
-		/>
+		<>
+			<CodingBarItem path={path} />
+			{body}
+		</>
 	);
+}
+
+/** One-click link back to the Coding app (and its side rail), opening the parent project when there is one. */
+function CodingBarItem({ path }: { readonly path: readonly PathRow[] }) {
+	const { t } = useMessages(messages);
+	const links = useLinks();
+	const based = useLinkHref();
+	const atIndex = path.findLastIndex(({ kind }) => kind === CoordinatedWorkspace.name);
+	const parent = atIndex > 0 ? path[atIndex - 1] : undefined;
+	const href =
+		parent?.present && parent.kind !== Pi.name
+			? links.href({ kind: "workspace", workspace: parent.workspace }, { kind: "app", app: CodingApp })
+			: based(homePath([], CodingApp));
+	return (
+		<TitleBarItem id={coordinatorPlugin.id("coding-link")}>
+			<ButtonLink
+				data-coordinator-bar-coding=""
+				density="compact"
+				hierarchy="tertiary"
+				href={href}
+				iconStart={<DockToRightIcon />}
+			>
+				{t("coding")}
+			</ButtonLink>
+		</TitleBarItem>
+	);
+}
+
+function sessionIn(path: readonly PathRow[]): SessionId | undefined {
+	const last = path.at(-1);
+	return last?.kind === SessionWorkspace.name ? sessionOf(last.workspace) : undefined;
 }
 
 /** What the address names in the coordinated workspace `workspace`, `session` the session it is at. */
