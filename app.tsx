@@ -15,6 +15,7 @@ import {
 	useLinkHref,
 	useLinks,
 	useMessages,
+	useNarrowViewport,
 } from "@earendil-works/pi-roam/v1/web";
 import { TitleBarItem } from "@earendil-works/pi-roam/v1/web/chrome";
 import styles from "./app.module.css";
@@ -58,11 +59,14 @@ export function CoordinatorAppView({ path, focus, route }: AppProps<AppRoute>) {
 	);
 }
 
-/** One-click link back to the Coding app (and its side rail), opening the parent project when there is one. */
+/** One-click link back to the Coding app (and its side rail), opening the parent project when there is one.
+ * Hidden on narrow viewports where the global mobile rail drawer already provides the menu button and All/Coding switcher. */
 function CodingBarItem({ path }: { readonly path: readonly PathRow[] }) {
+	const narrow = useNarrowViewport();
 	const { t } = useMessages(messages);
 	const links = useLinks();
 	const based = useLinkHref();
+	if (narrow) return null;
 	const atIndex = path.findLastIndex(({ kind }) => kind === CoordinatedWorkspace.name);
 	const parent = atIndex > 0 ? path[atIndex - 1] : undefined;
 	const href =

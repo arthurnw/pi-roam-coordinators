@@ -84,6 +84,10 @@ export const messages = coordinatorPlugin.messages({
 		toolsHidden: "Disabled here: agents here and below make no coordinators.",
 		toolMake: "Make coordinators",
 		save: "Save",
+		openRail: "Open rail",
+		railView: "Rail view",
+		railAll: "All",
+		railEmptyPlace: "Nothing here",
 	},
 	de: {
 		app: "Koordinator",
@@ -166,5 +170,9 @@ export const messages = coordinatorPlugin.messages({
 		toolsHidden: "Hier ausgeschaltet: Agenten hier und darunter legen keine Koordinatoren an.",
 		toolMake: "Koordinatoren anlegen",
 		save: "Speichern",
+		openRail: "Leiste öffnen",
+		railView: "Leistenansicht",
+		railAll: "Alle",
+		railEmptyPlace: "Hier ist nichts",
 	},
 });

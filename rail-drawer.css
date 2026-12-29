@@ -1,0 +1,375 @@
+/* Global mobile swipeable rail drawer + Coordinators | All toggle (shared with Coding's rail).
+ * Uses Elanor semantic tokens so it blends cleanly with both default and custom themes (e.g. svx.look). */
+
+/* Allow horizontal swipe-to-open on mobile main area without fighting vertical scroll or browser back overscroll. */
+main[data-coordinator-mobile-swipe] {
+	touch-action: pan-y pinch-zoom;
+}
+
+:root:has(main[data-coordinator-mobile-swipe]) {
+	overscroll-behavior-x: none;
+}
+
+/* Mobile drawer shell: matches pi.coding's drawer dimensions, safe-area insets, and keepMounted hiding. */
+.coord-rail-drawer {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	padding-block: var(--semantic-dimension-space-padding-medium);
+	padding-inline: 0;
+	padding-block-start: max(
+		var(--semantic-dimension-space-padding-medium),
+		var(--safe-area-inset-top, 0px),
+		calc(var(--titlebar-area-y, 0px) + var(--titlebar-area-height, 0px))
+	);
+	inline-size: min(20rem, 85vw);
+	block-size: 100dvh;
+	border-radius: 0;
+}
+
+.coord-rail-below-bar {
+	inset-block-start: var(--safe-area-inset-top);
+	min-block-size: 0;
+}
+
+.coord-rail-below-bar .coord-rail-drawer {
+	block-size: 100%;
+	padding-block-start: var(--semantic-dimension-space-padding-small);
+	padding-left: var(--safe-area-inset-left, 0px);
+	padding-block-end: max(var(--semantic-dimension-space-padding-medium), var(--safe-area-inset-bottom, 0px));
+}
+
+.coord-rail-drawer[hidden] {
+	display: none;
+}
+
+.coord-rail-sr-only {
+	position: absolute;
+	inline-size: 1px;
+	block-size: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+.coord-rail-open-btn {
+	min-inline-size: var(--semantic-dimension-size-x-large);
+	min-block-size: var(--semantic-dimension-size-x-large);
+}
+
+.coord-rail-header {
+	flex: none;
+	padding-inline: var(--semantic-dimension-space-padding-medium);
+	padding-block-end: var(--semantic-dimension-space-padding-x-small);
+}
+
+.coord-rail-scroll {
+	flex: 1;
+	min-block-size: 0;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	padding-inline: var(--semantic-dimension-space-padding-small);
+}
+
+.coord-rail-foot {
+	flex: none;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--semantic-dimension-space-gap-small);
+	padding: var(--semantic-dimension-space-padding-small) var(--semantic-dimension-space-padding-medium) 0;
+	border-block-start: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+}
+
+.coord-rail-foot-link {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	padding: var(--semantic-dimension-space-padding-xx-small) var(--semantic-dimension-space-padding-x-small);
+	border-radius: var(--semantic-dimension-radius-small);
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+	text-decoration: none;
+}
+
+.coord-rail-foot-link:hover {
+	background: var(--semantic-color-background-fill-ghost-neutral-hover);
+	color: var(--semantic-color-text-primary);
+}
+
+.coord-rail-foot-link svg {
+	inline-size: var(--semantic-dimension-size-icon-small);
+	block-size: var(--semantic-dimension-size-icon-small);
+}
+
+/* Segmented Coordinators | All toggle (bb bots style) + trailing "+" action. */
+.coord-rail-toggle-bar {
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-x-small);
+}
+
+.coord-rail-segmented {
+	display: inline-flex;
+	align-items: center;
+	padding: 2px;
+	border-radius: var(--semantic-dimension-radius-medium);
+	background: var(--semantic-color-background-fill-ghost-neutral-hover);
+}
+
+.coord-rail-segment {
+	border: 0;
+	margin: 0;
+	cursor: pointer;
+	padding: 4px 10px;
+	border-radius: calc(var(--semantic-dimension-radius-medium) - 2px);
+	background: transparent;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+	font-weight: 500;
+	line-height: 1.25;
+	transition:
+		background-color 120ms ease,
+		color 120ms ease;
+}
+
+.coord-rail-segment[aria-selected="true"] {
+	background: var(--semantic-color-background-surface-primary);
+	color: var(--semantic-color-text-primary);
+	box-shadow: 0 1px 2px rgb(0 0 0 / 0.1);
+}
+
+.coord-rail-segment:focus-visible {
+	outline: var(--semantic-dimension-border-width-focus-halo) solid var(--semantic-color-focus-halo);
+	outline-offset: 0;
+}
+
+.coord-rail-new-btn {
+	margin-inline-start: auto;
+}
+
+/* Coordinators list rows inside the drawer or Coding rail. */
+.coord-rail-list {
+	display: flex;
+	flex-direction: column;
+	gap: 1px;
+	padding-block: 2px;
+}
+
+.coord-rail-item {
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-small);
+	padding: var(--semantic-dimension-space-padding-x-small) var(--semantic-dimension-space-padding-small);
+	border-radius: var(--semantic-dimension-radius-small);
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-primary);
+	text-decoration: none;
+	min-block-size: 2.25rem;
+}
+
+.coord-rail-item:hover {
+	background: var(--semantic-color-background-fill-ghost-neutral-hover);
+}
+
+.coord-rail-item[data-active="true"] {
+	background: var(--semantic-color-background-fill-ghost-neutral-active);
+	font-weight: 600;
+}
+
+.coord-rail-item:focus-visible {
+	outline: var(--semantic-dimension-border-width-focus-halo) solid var(--semantic-color-focus-halo);
+	outline-offset: 0;
+}
+
+.coord-rail-avatar {
+	flex: none;
+	display: grid;
+	place-items: center;
+	inline-size: 1.5rem;
+	block-size: 1.5rem;
+	color: var(--semantic-color-icon-secondary);
+}
+
+.coord-rail-avatar > svg:not(.coord-rail-avatar-graphic) {
+	inline-size: var(--semantic-dimension-size-icon-small);
+	block-size: var(--semantic-dimension-size-icon-small);
+}
+
+.coord-rail-words {
+	flex: 1;
+	min-inline-size: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 1px;
+}
+
+.coord-rail-name {
+	min-inline-size: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.coord-rail-sub {
+	min-inline-size: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+	font-weight: 400;
+}
+
+.coord-rail-sub > * + *::before {
+	content: "·";
+	margin-inline: var(--semantic-dimension-space-gap-x-small);
+	color: var(--semantic-color-text-secondary);
+	font-weight: 400;
+}
+
+.coord-rail-waits {
+	color: var(--semantic-color-text-primary);
+	font-weight: 600;
+}
+
+.coord-rail-works {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-x-small);
+}
+
+.coord-rail-empty {
+	padding: var(--semantic-dimension-space-padding-medium) var(--semantic-dimension-space-padding-small);
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+/* All (Projects & Sessions) tree inside the global mobile drawer. */
+.coord-tree-list {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 1px;
+}
+
+.coord-tree-row {
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	padding-inline-start: calc(var(--semantic-dimension-space-padding-x-small) + var(--tree-depth, 0) * 1.125rem);
+	padding-inline-end: var(--semantic-dimension-space-padding-x-small);
+	border-radius: var(--semantic-dimension-radius-small);
+	min-block-size: 2.25rem;
+}
+
+.coord-tree-row:hover {
+	background: var(--semantic-color-background-fill-ghost-neutral-hover);
+}
+
+.coord-tree-row[data-active="true"] {
+	background: var(--semantic-color-background-fill-ghost-neutral-active);
+}
+
+.coord-tree-fold {
+	flex: none;
+	display: inline-grid;
+	place-items: center;
+	inline-size: 1.5rem;
+	block-size: 1.5rem;
+	padding: 0;
+	border: 0;
+	border-radius: var(--semantic-dimension-radius-small);
+	background: transparent;
+	color: var(--semantic-color-icon-secondary);
+	cursor: pointer;
+}
+
+.coord-tree-fold svg {
+	inline-size: 1rem;
+	block-size: 1rem;
+	transition: transform 120ms ease;
+}
+
+.coord-tree-fold[aria-expanded="false"] svg {
+	transform: rotate(-90deg);
+}
+
+.coord-tree-link {
+	flex: 1;
+	min-inline-size: 0;
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	padding-block: var(--semantic-dimension-space-padding-x-small);
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-primary);
+	text-decoration: none;
+}
+
+.coord-tree-row[data-active="true"] .coord-tree-link {
+	font-weight: 600;
+}
+
+.coord-tree-icon {
+	flex: none;
+	display: inline-grid;
+	place-items: center;
+	inline-size: 1.25rem;
+	block-size: 1.25rem;
+	color: var(--semantic-color-icon-secondary);
+}
+
+.coord-tree-icon > svg {
+	inline-size: var(--semantic-dimension-size-icon-small);
+	block-size: var(--semantic-dimension-size-icon-small);
+}
+
+.coord-tree-name {
+	flex: 1;
+	min-inline-size: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.coord-tree-end {
+	flex: none;
+	display: inline-flex;
+	align-items: center;
+	color: var(--semantic-color-text-secondary);
+}
+
+.coord-tree-quiet {
+	padding-inline-start: calc(var(--semantic-dimension-space-padding-small) + var(--tree-depth, 0) * 1.125rem);
+	padding-block: var(--semantic-dimension-space-padding-xx-small);
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+/* Coding rail integration: when Coordinators mode is active inside Coding's rail, hide Coding's native browse tree
+ * (keeping it mounted so folds and scroll stay intact) and show our coordinators list cleanly. */
+[data-coordinator-coding-toggle] {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	padding-block: var(--semantic-dimension-space-padding-xx-small);
+}
+
+[data-coding-rail]:has([data-coordinator-coding-toggle][data-mode="coordinators"]) > [data-coding-browse] {
+	display: none;
+}
+
+[data-coding-rail] [data-coordinator-coding-toggle] .coord-rail-item {
+	font: var(--semantic-typography-ui-secondary);
+	min-block-size: 2rem;
+}
+
+@media (width < 48rem) {
+	[data-coding-rail] [data-coordinator-coding-toggle] .coord-rail-item {
+		font: var(--semantic-typography-ui-primary);
+		min-block-size: 2.25rem;
+	}
+}
