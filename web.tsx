@@ -3,7 +3,6 @@
 // its `anw.rail` mode and row customizations, how reports and the agents' tools look in a transcript, and its texts.
 
 import { defineFacet, sessionOf, Translations, Workspace, type WorkspaceId } from "@earendil-works/pi-roam/v1";
-import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import {
 	appView,
 	CallSplitIcon,
@@ -38,6 +37,7 @@ import { CoordinatorTile } from "./home-tile.tsx";
 import { CoordinatorMake } from "./make.tsx";
 import { messages } from "./messages.ts";
 import { coordinatorPlugin } from "./plugin.ts";
+import { canPromoteToCoordinator, hiddenCoordinatorChildren } from "./rail-rules.ts";
 import { ReportBody } from "./report-entry.tsx";
 import { appRoute, SETTINGS } from "./route.ts";
 import { CoordinatorSettings, SETTINGS_READ } from "./settings.tsx";
@@ -150,6 +150,7 @@ export default defineFacet((_host, self) => {
 			icon: CoordinatorRailIcon,
 			app: CoordinatorApp,
 			autoExpandActive: false,
+			hiddenChildren: hiddenCoordinatorChildren,
 			rowClass: "coord-rail-tree-row",
 		},
 	]);
@@ -159,9 +160,9 @@ export default defineFacet((_host, self) => {
 			title: messages.message("promoteToCoordinator"),
 			icon: CallSplitIcon,
 			order: 72,
-			appliesTo: (row) => row.workspaceKind === SessionWorkspace.name && row.path.length >= 2,
+			appliesTo: canPromoteToCoordinator,
 			run: async (row, _ctx, links) => {
-				if (row.path.length < 2) return;
+				if (!canPromoteToCoordinator(row)) return;
 				const parent = row.path[row.path.length - 2]!;
 				for (const fn of promoteListeners) {
 					fn({ parent, session: row.workspace, name: row.name, open: links.open });
