@@ -30,6 +30,7 @@ import {
 	union,
 	viewer,
 	WorkspaceId,
+	whileFollowed,
 } from "@earendil-works/pi-roam/v1";
 import { BoardKind } from "@earendil-works/pi-roam/v1/canvas";
 import { ModelChoice, toolSwitches } from "@earendil-works/pi-roam/v1/harness";
@@ -330,7 +331,7 @@ export const CoordinatorArchivedSpend = coordinatorPlugin.remote("archived-spend
 	hostAddress: () => Server(),
 	admission: obj({}),
 	state: {
-		archived: ArchivedSpendData,
+		archived: whileFollowed(ArchivedSpendData),
 	},
 	methods: {},
 });
