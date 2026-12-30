@@ -21,13 +21,20 @@ import {
 	TitleRow,
 	useLinks,
 	useMessages,
+	useMessageText,
 	useNarrowViewport,
 	useRegistry,
 	useSheet,
 	useThing,
 	useThings,
 } from "@earendil-works/pi-roam/v1/web";
-import { SessionParts, type SessionSide, SessionSideProvider } from "@earendil-works/pi-roam/v1/web/transcript";
+import { useMainConversation } from "@earendil-works/pi-roam/v1/web/sessions";
+import {
+	SessionCommands,
+	SessionParts,
+	type SessionSide,
+	SessionSideProvider,
+} from "@earendil-works/pi-roam/v1/web/transcript";
 import { useCallback, useId, useMemo, useRef, useState } from "react";
 import styles from "./app.module.css";
 import type { AvatarState } from "./avatars/state.ts";
@@ -125,6 +132,16 @@ function Ready({
 			: parts?.find(
 					(candidate): candidate is SidePart => candidate.slot === "side" && candidate.part === openSide.part,
 				);
+	const bookmarksPart = useMemo(
+		() =>
+			parts?.find(
+				(candidate): candidate is SidePart => candidate.slot === "side" && candidate.part === BOOKMARKS_PART,
+			),
+		[parts],
+	);
+	const onToggleBookmarks = useCallback(() => {
+		setOpenSide((current) => (current?.part === BOOKMARKS_PART ? null : { part: BOOKMARKS_PART, piece: NO_PIECE }));
+	}, []);
 	const sidePane =
 		openSide !== null && own !== null && sideEntry !== undefined ? (
 			<CoordinatorSidePane
@@ -147,19 +164,24 @@ function Ready({
 	const title = (
 		<Title
 			avatarState={avatarState}
+			bookmarksOpen={openSide?.part === BOOKMARKS_PART}
+			bookmarksPart={own === null ? undefined : bookmarksPart}
 			goal={held.data.goal ?? ""}
 			name={name}
+			onToggleBookmarks={own === null ? undefined : onToggleBookmarks}
 			own={own}
 			settings={settings}
 			threads={threads}
 			workspace={workspace}
 		/>
 	);
+	const sessionCommands = own === null ? null : <CoordinatorSessionCommands session={own} />;
 	const panel = <Panel held={held} route={route} shown={shown} threads={threads} workspace={workspace} />;
 	const chat = <Chat held={held} route={route} />;
 	if (!narrow)
 		return (
 			<SessionSideProvider value={side}>
+				{sessionCommands}
 				<div className={styles.screen} data-coordinator-screen={workspace}>
 					{title}
 					<div className={styles.columns}>
@@ -178,6 +200,7 @@ function Ready({
 	if (sidePane !== null)
 		return (
 			<SessionSideProvider value={side}>
+				{sessionCommands}
 				<div className={styles.screen} data-coordinator-screen={workspace}>
 					{sidePane}
 				</div>
@@ -186,6 +209,7 @@ function Ready({
 	if (!isTab(shown))
 		return (
 			<SessionSideProvider value={side}>
+				{sessionCommands}
 				<div className={styles.screen} data-coordinator-screen={workspace}>
 					{panel}
 					{shown.kind === "thread" ? (
@@ -198,6 +222,7 @@ function Ready({
 	const phoneTab = shown.kind === "scratchpad" && !hasScratchpad ? "threads" : shown.kind;
 	return (
 		<SessionSideProvider value={side}>
+			{sessionCommands}
 			<div className={styles.screen} data-coordinator-screen={workspace}>
 				{title}
 				<Tabs.Root className={styles.phone} value={phoneTab}>
@@ -287,6 +312,9 @@ function Title({
 	own,
 	threads,
 	avatarState,
+	bookmarksPart,
+	bookmarksOpen,
+	onToggleBookmarks,
 }: {
 	readonly workspace: WorkspaceId;
 	readonly name: string;
@@ -296,16 +324,32 @@ function Title({
 	readonly own: SessionId | null;
 	readonly threads: ThreadsHeld;
 	readonly avatarState: AvatarState;
+	readonly bookmarksPart: SidePart | undefined;
+	readonly bookmarksOpen: boolean;
+	readonly onToggleBookmarks: (() => void) | undefined;
 }) {
 	const { t } = useMessages(messages);
+	const text = useMessageText();
 	const sheet = useSheet();
 	const setUp = useSetUp(workspace);
+	const BookmarksIcon = bookmarksPart?.icon;
 	return (
 		<div className={styles.title}>
 			<TitleRow
 				actions={
 					<>
 						<CoordinatorSpend own={own} threads={threads} workspace={workspace} />
+						{bookmarksPart !== undefined && BookmarksIcon !== undefined && onToggleBookmarks !== undefined ? (
+							<IconButton
+								aria-label={text(bookmarksPart.title)}
+								aria-pressed={bookmarksOpen}
+								data-coordinator-bookmarks=""
+								hierarchy="tertiary"
+								onClick={onToggleBookmarks}
+							>
+								<BookmarksIcon />
+							</IconButton>
+						) : null}
 						<IconButton
 							aria-label={t("share")}
 							data-coordinator-share=""
@@ -355,6 +399,14 @@ function Title({
 }
 
 const SHARE = "share";
+const BOOKMARKS_PART = "anw.bookmarks.bookmarks";
+
+/** Mounts the coordinator session's side-part commands (e.g. Show saved bookmarks) inside `SessionSideProvider`. */
+function CoordinatorSessionCommands({ session }: { readonly session: SessionId }) {
+	const main = useMainConversation(session);
+	if (main.kind !== "ready") return null;
+	return <SessionCommands conversation={main.main} session={session} />;
+}
 
 /** The Map plugin's app, by its id: where it is installed, a place's things are arranged there. */
 const MAP_APP = "badlogic.map.app" as ViewId;
