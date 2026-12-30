@@ -225,7 +225,7 @@ describe("a coordinated workspace", () => {
 		assert.match(first, /started \| [^|]*as many threads work here as the workspace allows at once, 1 /);
 		await saidIn(world, tea.session, (text) => text.includes("Two runs."), "the second start");
 		const sessions = await sessionsIn(world, world.owner, tea.place, (names) => names.length === 3, "both threads");
-		assert.deepEqual([...sessions.keys()].sort(), ["Coordinator", "One", "Two"]);
+		assert.deepEqual([...sessions.keys()].sort(), ["One", "Tea (Coordinator)", "Two"]);
 	});
 
 	it("lets only the coordinator's session coordinate, and no thread resolve another", async () => {

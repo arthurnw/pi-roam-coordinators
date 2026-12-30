@@ -44,7 +44,7 @@ import {
 } from "./contract.ts";
 import { serveExtras } from "./extras.ts";
 import { messages } from "./messages.ts";
-import { keepOwnSession, ownSessionRemoved } from "./own-session.ts";
+import { keepOwnSession, ownSessionRemoved, syncOwnSessionName } from "./own-session.ts";
 import { coordinatorPlugin } from "./plugin.ts";
 import { deliver, ended, serveReports } from "./reports.ts";
 import type { Known } from "./standing.ts";
@@ -126,6 +126,59 @@ export default defineFacet((host, self) => {
 			const known: Known = { store, coordinator, turns };
 			const host = () => runtime.value.host;
 			const acting = { ...known, host, caller };
+
+			// Keep the coordinator's own session name synced when the Coordinator workspace is renamed live.
+			self.open(
+				async (ctx) => {
+					const stopWatch = new AbortController();
+					const watchTask = runtime.value.host
+						.root(async (root) => {
+							if (stopWatch.signal.aborted || ctx.abortSignal?.aborted) return;
+							const ws = await root.get(Workspace, { workspace });
+							if (stopWatch.signal.aborted || ctx.abortSignal?.aborted) return;
+							if (ws.info.value.kind !== CoordinatedWorkspace.name) return;
+							const watch = await ws.info.watch(root);
+							try {
+								if (stopWatch.signal.aborted || ctx.abortSignal?.aborted) return;
+								let lastName = watch.value.present ? watch.value.name : "";
+								watch.start(async (call) => {
+									if (stopWatch.signal.aborted) return;
+									if (call.kind !== "value" || !call.value.present) return;
+									const nextName = call.value.name;
+									if (nextName === lastName) return;
+									lastName = nextName;
+									const own = (await store.coordinators.one.page({ coordinator }, 1, root)).items[0];
+									if (own && own.session !== "") {
+										await syncOwnSessionName(workspace, own.session as SessionId, root, nextName);
+									}
+								});
+								await new Promise<void>((resolve) => {
+									if (stopWatch.signal.aborted || ctx.abortSignal?.aborted) {
+										resolve();
+										return;
+									}
+									const done = () => {
+										stopWatch.signal.removeEventListener("abort", done);
+										ctx.abortSignal?.removeEventListener("abort", done);
+										resolve();
+									};
+									stopWatch.signal.addEventListener("abort", done, { once: true });
+									ctx.abortSignal?.addEventListener("abort", done, { once: true });
+								});
+							} finally {
+								await watch.stop();
+							}
+						}, ctx)
+						.catch(() => {
+							// Best-effort live rename watch; periodic sweep also reconciles.
+						});
+					return { stopWatch, watchTask };
+				},
+				async ({ stopWatch, watchTask }) => {
+					stopWatch.abort();
+					await watchTask;
+				},
+			);
 			const readRow = () => {
 				const row = self.liveQuery(store.coordinators.one, { coordinator }, { first: 1 });
 				if (caller.kind !== "person") return self.derive([row], ([{ rows }]) => rows[0] ?? null);
