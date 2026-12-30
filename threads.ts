@@ -85,10 +85,16 @@ export function start(
 		async (own, root) => {
 			await needRoom(acting, own, undefined, root);
 			let location: LocationChoiceInput | undefined;
-			if (getExtras(coordinator).worktreePerThread) {
+			const extras = getExtras(coordinator);
+			if (extras.worktreeMode !== "off") {
 				const defaults = await nearestDefaults(own.place, root);
 				if (defaults.location?.kind === "folder") {
-					const worktree = await maybeCreateWorktree(defaults.location.location.folder, args.title);
+					const worktree = await maybeCreateWorktree(defaults.location.location.folder, args.title, {
+						mode: extras.worktreeMode,
+						root: extras.worktreeRoot,
+						branchPrefix: extras.branchPrefix,
+						postCreateCommand: extras.postCreateCommand,
+					});
 					if (worktree) {
 						location = {
 							kind: "folder",

@@ -1,7 +1,7 @@
 // The Coordinator's Settings part: its goal, saved with Save, and how many threads may work at once, saved at the pick;
 // read only for a reader who doesn't configure it.
 
-import { Button, Field, Stack, TextArea } from "@earendil-works/elanor-react";
+import { Button, Field, Input, Stack, TextArea } from "@earendil-works/elanor-react";
 import {
 	type Access,
 	CheckRow,
@@ -28,6 +28,7 @@ import {
 	type CornerPosition,
 	GOAL_MAX,
 	LIMIT_MAX,
+	type WorktreeMode,
 } from "./contract.ts";
 import "./corner-avatar.css";
 import { messages } from "./messages.ts";
@@ -109,10 +110,19 @@ async function fileToAvatarDataUrl(file: File): Promise<string | null> {
 	}
 }
 
+const WORKTREE_MODE_OPTIONS: readonly { readonly value: WorktreeMode; readonly label: string }[] = [
+	{ value: "off", label: "Off (shared folder)" },
+	{ value: "detached", label: "Detached worktree (no branch)" },
+	{ value: "branch", label: "Worktree + new branch" },
+];
+
 function ExtrasSettings({ coordinator }: { readonly coordinator: CoordinatorId }) {
 	const hold = useHeld(CoordinatorExtras, { coordinator }, EXTRAS_MEMBERS);
 	const { overlap } = useAction();
 	const [customDraft, setCustomDraft] = useState("");
+	const [rootDraft, setRootDraft] = useState<string>();
+	const [prefixDraft, setPrefixDraft] = useState<string>();
+	const [hookDraft, setHookDraft] = useState<string>();
 	if (hold.kind === "failed") return <ErrorLine text={hold.error} />;
 	if (hold.kind !== "ready") return <RowNote>Loading coordinator options…</RowNote>;
 	const extras = hold.held.data.extras;
@@ -121,14 +131,40 @@ function ExtrasSettings({ coordinator }: { readonly coordinator: CoordinatorId }
 	const setAvatar = (avatar: string | null) => void overlap((ctx) => plain.update({ avatar }, ctx));
 	const setCorner = (cornerAvatar: CornerPosition) => void overlap((ctx) => plain.update({ cornerAvatar }, ctx));
 
+	const worktreeFieldsDirty =
+		(rootDraft !== undefined && rootDraft.trim() !== extras.worktreeRoot) ||
+		(prefixDraft !== undefined && prefixDraft.trim() !== extras.branchPrefix) ||
+		(hookDraft !== undefined && hookDraft.trim() !== extras.postCreateCommand);
+
+	const saveWorktreeFields = () => {
+		void overlap((ctx) =>
+			plain.update(
+				{
+					...(rootDraft !== undefined ? { worktreeRoot: rootDraft.trim() || "~/worktrees" } : {}),
+					...(prefixDraft !== undefined ? { branchPrefix: prefixDraft.trim() } : {}),
+					...(hookDraft !== undefined ? { postCreateCommand: hookDraft.trim() } : {}),
+				},
+				ctx,
+			),
+		).then((res) => {
+			if (res.kind === "done") {
+				setRootDraft(undefined);
+				setPrefixDraft(undefined);
+				setHookDraft(undefined);
+			}
+		});
+	};
+
 	return (
 		<Stack align="stretch" gap="medium">
 			<RowList>
-				<CheckRow
-					checked={extras.worktreePerThread}
-					description="Create a dedicated git worktree and branch for each worker thread started by the coordinator."
-					label="Force git worktree per thread"
-					onChange={(checked) => void overlap((ctx) => plain.update({ worktreePerThread: checked }, ctx))}
+				<PickRow
+					description="Whether each worker thread gets its own isolated git worktree directory."
+					label="Worker thread worktree"
+					onPick={(value) => void overlap((ctx) => plain.update({ worktreeMode: value as WorktreeMode }, ctx))}
+					options={WORKTREE_MODE_OPTIONS}
+					presentation="dropdown"
+					value={extras.worktreeMode}
 				/>
 				<CheckRow
 					checked={extras.writeGuard}
@@ -137,6 +173,55 @@ function ExtrasSettings({ coordinator }: { readonly coordinator: CoordinatorId }
 					onChange={(checked) => void overlap((ctx) => plain.update({ writeGuard: checked }, ctx))}
 				/>
 			</RowList>
+
+			{extras.worktreeMode !== "off" ? (
+				<Stack align="stretch" gap="small">
+					<Field.Root>
+						<Field.Label>Worktree directory</Field.Label>
+						<Input
+							onValueChange={setRootDraft}
+							placeholder="~/worktrees"
+							value={rootDraft ?? extras.worktreeRoot}
+						/>
+						<Field.Description>
+							Base folder for thread worktrees (&lt;dir&gt;/&lt;repo&gt;/&lt;slug&gt;).
+						</Field.Description>
+					</Field.Root>
+
+					{extras.worktreeMode === "branch" ? (
+						<Field.Root>
+							<Field.Label>Branch prefix</Field.Label>
+							<Input
+								onValueChange={setPrefixDraft}
+								placeholder="e.g. feat/ or empty"
+								value={prefixDraft ?? extras.branchPrefix}
+							/>
+							<Field.Description>
+								Optional prefix prepended to coord-&lt;slug&gt;-&lt;id&gt; branch names.
+							</Field.Description>
+						</Field.Root>
+					) : null}
+
+					<Field.Root>
+						<Field.Label>Post-create hook command</Field.Label>
+						<Input
+							onValueChange={setHookDraft}
+							placeholder='e.g. wt setup "$WORKTREE_PATH"'
+							value={hookDraft ?? extras.postCreateCommand}
+						/>
+						<Field.Description>
+							Optional shell command run in each new worktree. Env vars: WORKTREE_PATH, REPO_ROOT, REPO_NAME,
+							BRANCH.
+						</Field.Description>
+					</Field.Root>
+
+					{worktreeFieldsDirty ? (
+						<div>
+							<Button onClick={saveWorktreeFields}>Save worktree settings</Button>
+						</div>
+					) : null}
+				</Stack>
+			) : null}
 
 			<Field.Root>
 				<Field.Label>Avatar</Field.Label>

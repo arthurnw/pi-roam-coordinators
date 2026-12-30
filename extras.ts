@@ -19,6 +19,8 @@ import {
 	type CoordinatorId,
 	type CornerPosition,
 	DEFAULT_COORDINATOR_EXTRAS,
+	WORKTREE_MODES,
+	type WorktreeMode,
 } from "./contract.ts";
 import { messages } from "./messages.ts";
 
@@ -40,11 +42,24 @@ function readAll(): Record<string, CoordinatorExtrasData> {
 			const corner = CORNER_POSITIONS.includes(v.cornerAvatar as CornerPosition)
 				? (v.cornerAvatar as CornerPosition)
 				: DEFAULT_COORDINATOR_EXTRAS.cornerAvatar;
+			const legacyBool =
+				typeof v.worktreePerThread === "boolean"
+					? v.worktreePerThread
+					: DEFAULT_COORDINATOR_EXTRAS.worktreePerThread;
+			const worktreeMode: WorktreeMode = WORKTREE_MODES.includes(v.worktreeMode as WorktreeMode)
+				? (v.worktreeMode as WorktreeMode)
+				: legacyBool
+					? "detached"
+					: "off";
 			out[id] = {
-				worktreePerThread:
-					typeof v.worktreePerThread === "boolean"
-						? v.worktreePerThread
-						: DEFAULT_COORDINATOR_EXTRAS.worktreePerThread,
+				worktreePerThread: worktreeMode !== "off",
+				worktreeMode,
+				worktreeRoot:
+					typeof v.worktreeRoot === "string" && v.worktreeRoot.trim().length > 0
+						? v.worktreeRoot.trim()
+						: DEFAULT_COORDINATOR_EXTRAS.worktreeRoot,
+				branchPrefix: typeof v.branchPrefix === "string" ? v.branchPrefix.trim() : "",
+				postCreateCommand: typeof v.postCreateCommand === "string" ? v.postCreateCommand.trim() : "",
 				writeGuard: typeof v.writeGuard === "boolean" ? v.writeGuard : DEFAULT_COORDINATOR_EXTRAS.writeGuard,
 				avatar: typeof v.avatar === "string" && v.avatar.length > 0 ? v.avatar : null,
 				cornerAvatar: corner,
@@ -78,8 +93,22 @@ export function getExtras(coordinator: CoordinatorId): CoordinatorExtrasData {
 
 export function updateExtras(coordinator: CoordinatorId, patch: Partial<CoordinatorExtrasData>): CoordinatorExtrasData {
 	const prev = getExtras(coordinator);
+	let worktreeMode: WorktreeMode = prev.worktreeMode;
+	if (patch.worktreeMode !== undefined) {
+		worktreeMode = patch.worktreeMode;
+	} else if (patch.worktreePerThread !== undefined) {
+		worktreeMode = patch.worktreePerThread ? (prev.worktreeMode === "off" ? "detached" : prev.worktreeMode) : "off";
+	}
 	const next: CoordinatorExtrasData = {
-		worktreePerThread: patch.worktreePerThread ?? prev.worktreePerThread,
+		worktreePerThread: worktreeMode !== "off",
+		worktreeMode,
+		worktreeRoot:
+			patch.worktreeRoot !== undefined
+				? patch.worktreeRoot.trim() || DEFAULT_COORDINATOR_EXTRAS.worktreeRoot
+				: prev.worktreeRoot,
+		branchPrefix: patch.branchPrefix !== undefined ? patch.branchPrefix.trim() : prev.branchPrefix,
+		postCreateCommand:
+			patch.postCreateCommand !== undefined ? patch.postCreateCommand.trim() : prev.postCreateCommand,
 		writeGuard: patch.writeGuard ?? prev.writeGuard,
 		avatar: patch.avatar !== undefined ? patch.avatar : prev.avatar,
 		cornerAvatar: patch.cornerAvatar ?? prev.cornerAvatar,

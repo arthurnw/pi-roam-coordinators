@@ -269,9 +269,18 @@ export const CORNER_POSITIONS = ["top-right", "top-left", "bottom-right", "botto
 export const CornerPosition = oneOf(...CORNER_POSITIONS);
 export type CornerPosition = Static<typeof CornerPosition>;
 
-/** Per-coordinator extras: worktree isolation, hard write guard, avatar, and corner placement. */
+/** How worker threads get a git working directory: none, detached worktree, or worktree + new branch. */
+export const WORKTREE_MODES = ["off", "detached", "branch"] as const;
+export const WorktreeMode = oneOf(...WORKTREE_MODES);
+export type WorktreeMode = Static<typeof WorktreeMode>;
+
+/** Per-coordinator extras: worktree isolation, hooks, hard write guard, avatar, and corner placement. */
 export const CoordinatorExtrasData = obj({
 	worktreePerThread: bool(),
+	worktreeMode: WorktreeMode,
+	worktreeRoot: str({ max: 4096 }),
+	branchPrefix: str({ max: 120 }),
+	postCreateCommand: str({ max: 4096 }),
 	writeGuard: bool(),
 	avatar: union([str({ max: 1_500_000 }), nul()]),
 	cornerAvatar: CornerPosition,
@@ -280,6 +289,10 @@ export type CoordinatorExtrasData = Static<typeof CoordinatorExtrasData>;
 
 export const DEFAULT_COORDINATOR_EXTRAS: CoordinatorExtrasData = {
 	worktreePerThread: true,
+	worktreeMode: "detached",
+	worktreeRoot: "~/worktrees",
+	branchPrefix: "",
+	postCreateCommand: "",
 	writeGuard: true,
 	avatar: null,
 	cornerAvatar: "top-right",
@@ -298,6 +311,10 @@ export const CoordinatorExtras = coordinatorPlugin.remote("extras", {
 		update: method(
 			obj({
 				worktreePerThread: opt(bool()),
+				worktreeMode: opt(WorktreeMode),
+				worktreeRoot: opt(str({ max: 4096 })),
+				branchPrefix: opt(str({ max: 120 })),
+				postCreateCommand: opt(str({ max: 4096 })),
 				writeGuard: opt(bool()),
 				avatar: opt(union([str({ max: 1_500_000 }), nul()])),
 				cornerAvatar: opt(CornerPosition),
