@@ -17,6 +17,7 @@ describe("the piece", () => {
 			{ kind: "threads" },
 			{ kind: "context" },
 			{ kind: "scratchpad" },
+			{ kind: "files" },
 			{ kind: "new" },
 			{ kind: "settings" },
 		];
@@ -33,6 +34,7 @@ describe("what shows", () => {
 	it("is the piece at the workspace itself", () => {
 		assert.deepEqual(shownAt({ kind: "context" }, HERE, own), { kind: "context" });
 		assert.deepEqual(shownAt({ kind: "scratchpad" }, HERE, own), { kind: "scratchpad" });
+		assert.deepEqual(shownAt({ kind: "files" }, HERE, own), { kind: "files" });
 	});
 
 	it("is what a plain link names: a thread, the chat, a thing, a place below", () => {

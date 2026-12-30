@@ -144,7 +144,14 @@ a.goal:hover {
 
 .tabs > :first-child {
 	flex: 1;
+	min-inline-size: 0;
+	overflow-x: auto;
+	scrollbar-width: none;
 	border: 0;
+}
+
+.tabs > :first-child::-webkit-scrollbar {
+	display: none;
 }
 
 .badge {
@@ -182,6 +189,22 @@ a.goal:hover {
 	overflow: hidden;
 }
 
+.filesBody {
+	flex: 1;
+	min-block-size: 0;
+	min-inline-size: 0;
+	overflow: auto;
+	container-type: inline-size;
+}
+
+.filesTab {
+	display: flex;
+	flex-direction: column;
+	min-block-size: 100%;
+	padding: var(--semantic-dimension-space-padding-medium) var(--panel-edge);
+	box-sizing: border-box;
+}
+
 .sidePartBody {
 	flex: 1;
 	min-block-size: 0;
@@ -189,6 +212,11 @@ a.goal:hover {
 	display: flex;
 	flex-direction: column;
 	overflow: auto;
+}
+
+.panel[data-coordinator-side-part="pi.files.file"] > .sidePartBody {
+	overflow: hidden;
+	padding-inline: var(--panel-edge);
 }
 
 .hosted,
@@ -739,5 +767,9 @@ a.goal:hover {
 	.hosted,
 	.settings {
 		padding: var(--semantic-dimension-space-padding-medium);
+	}
+
+	.panel[data-coordinator-side-part="pi.files.file"] > .sidePartBody {
+		padding-inline: 0;
 	}
 }

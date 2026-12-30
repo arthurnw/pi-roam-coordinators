@@ -11,6 +11,7 @@ import {
 	ArrowBackIcon,
 	ErrorLine,
 	HostedView,
+	type OnPiece,
 	type Target,
 	useAction,
 	useLinks,
@@ -23,6 +24,7 @@ import { SessionFrame, StartComposer } from "@earendil-works/pi-roam/v1/web/codi
 import { type ReactNode, useMemo } from "react";
 import styles from "./app.module.css";
 import { ContextTab } from "./context.tsx";
+import { FilesTab, useFilesPart } from "./files-tab.tsx";
 import { useMayMakeIn } from "./makes.ts";
 import { messages } from "./messages.ts";
 import { Overview } from "./overview.tsx";
@@ -41,6 +43,8 @@ export type PanelProps = {
 	readonly threads: ThreadsHeld;
 	readonly shown: Shown;
 	readonly route: Route;
+	readonly filesPiece: readonly string[];
+	readonly onFilesPiece: OnPiece;
 };
 
 /** The panel (see the file's head). */
@@ -53,6 +57,7 @@ export function Panel(props: PanelProps) {
 		case "threads":
 		case "context":
 		case "scratchpad":
+		case "files":
 			return <Lists {...props} />;
 		case "new":
 			return (
@@ -85,38 +90,55 @@ export function Panel(props: PanelProps) {
 const THREADS: AppRoute = { kind: "threads" };
 const CONTEXT: AppRoute = { kind: "context" };
 
-/** The lists (and Scratchpad, when enabled): on a desktop under tabs of their own, on a phone under the screen's. */
-function Lists({ workspace, held, threads, shown }: PanelProps) {
+/** The lists (and Scratchpad / Files, when enabled): on a desktop under tabs of their own, on a phone under the screen's. */
+function Lists({ workspace, held, threads, shown, filesPiece, onFilesPiece }: PanelProps) {
 	const narrow = useNarrowViewport();
 	const hasScratchpad = useScratchpadPart() !== undefined;
+	const hasFiles = useFilesPart() !== undefined;
 	const tab =
-		shown.kind === "context" ? "context" : shown.kind === "scratchpad" && hasScratchpad ? "scratchpad" : "threads";
+		shown.kind === "context"
+			? "context"
+			: shown.kind === "scratchpad" && hasScratchpad
+				? "scratchpad"
+				: shown.kind === "files" && hasFiles
+					? "files"
+					: "threads";
 	const content =
 		tab === "context" ? (
 			<ContextTab workspace={workspace} />
 		) : tab === "scratchpad" ? (
 			<ScratchpadTab session={held.data.session} />
+		) : tab === "files" ? (
+			<FilesTab onPiece={onFilesPiece} piece={filesPiece} session={held.data.session} />
 		) : (
 			<Overview resolve={held.can.mark} threads={threads} workspace={workspace} />
 		);
+	const tabs = useMemo<readonly TabName[]>(
+		() => [
+			"threads",
+			"context",
+			...(hasScratchpad ? (["scratchpad"] as const) : []),
+			...(hasFiles ? (["files"] as const) : []),
+		],
+		[hasScratchpad, hasFiles],
+	);
 	if (narrow) return content;
-	const tabs = hasScratchpad ? DESKTOP_TABS_WITH_SCRATCHPAD : DESKTOP_TABS;
 	const waiting = threads.kind === "ready" ? threads.groups.get("waiting")!.length : 0;
 	return (
 		<Tabs.Root className={styles.panel} value={tab}>
 			<PanelTabs tabs={tabs} waiting={waiting} workspace={workspace} />
-			<Tabs.Panel className={tab === "scratchpad" ? styles.scratchpadBody : styles.body} value={tab}>
+			<Tabs.Panel
+				className={tab === "scratchpad" ? styles.scratchpadBody : tab === "files" ? styles.filesBody : styles.body}
+				value={tab}
+			>
 				{content}
 			</Tabs.Panel>
 		</Tabs.Root>
 	);
 }
 
-const DESKTOP_TABS = ["threads", "context"] as const;
-const DESKTOP_TABS_WITH_SCRATCHPAD = ["threads", "context", "scratchpad"] as const;
-
-/** A tab: the chat (on a phone), the threads with how many wait for the reader, what was made, or the scratchpad. */
-export type TabName = "chat" | "threads" | "context" | "scratchpad";
+/** A tab: the chat (on a phone), the threads with how many wait for the reader, what was made, scratchpad, or files. */
+export type TabName = "chat" | "threads" | "context" | "scratchpad" | "files";
 
 /** The tabs, each a step of its own, and New thread at their end for someone who may start one. */
 export function PanelTabs({

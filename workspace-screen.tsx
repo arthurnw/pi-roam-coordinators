@@ -13,6 +13,7 @@ import {
 	homePath,
 	ManageDialog,
 	NotAvailable,
+	type OnPiece,
 	PersonAddIcon,
 	Settings,
 	SettingsIcon,
@@ -43,12 +44,13 @@ import { CoordinatorApp, type CoordinatorId, CoordinatorKind } from "./contract.
 import { CoordinatorSidePane, type OpenSidePart, type SidePart } from "./coordinator-side.tsx";
 import { coordinatorIdOf } from "./coordinators.ts";
 import { CornerAvatar, useMarkCoordinatorScreen } from "./corner-avatar.tsx";
+import { FILES_PART, useFilesPart } from "./files-tab.tsx";
 import "./hide-acks.css";
 import { useHideCoordinatorAcks } from "./hide-acks.ts";
 import { HoldState } from "./hold-state.tsx";
 import { messages } from "./messages.ts";
 import { COORDINATOR_READ, type CoordinatorHeld, Panel, PanelTabs, type TabName } from "./panel.tsx";
-import { appRoute, CHAT, type Focus, type Route, type Shown, shownAt } from "./route.ts";
+import { type AppRoute, appRoute, CHAT, type Focus, type Route, type Shown, shownAt } from "./route.ts";
 import { useScratchpadPart } from "./scratchpad-tab.tsx";
 import { CoordinatorSpend } from "./spend.tsx";
 import { avatarStateOf, type ThreadsHeld, useThreads } from "./threads-held.ts";
@@ -92,6 +94,7 @@ function Ready({
 }: WorkspaceScreenProps & { readonly held: CoordinatorHeld; readonly coordinator: CoordinatorId }) {
 	const narrow = useNarrowViewport();
 	const hasScratchpad = useScratchpadPart() !== undefined;
+	const hasFiles = useFilesPart() !== undefined;
 	useMarkCoordinatorScreen();
 	const own = held.data.session;
 	const shown = useMemo(() => shownAt(route.value, focus, own), [route.value, focus, own]);
@@ -100,6 +103,13 @@ function Ready({
 	const area = useId();
 	const parts = useRegistry(SessionParts);
 	const [openSide, setOpenSide] = useState<OpenSidePart | null>(null);
+	const filesScope = `${workspace}/${own ?? ""}`;
+	const [filesState, setFilesState] = useState<{ readonly scope: string; readonly piece: readonly string[] }>({
+		scope: filesScope,
+		piece: NO_PIECE,
+	});
+	const filesPiece = filesState.scope === filesScope ? filesState.piece : NO_PIECE;
+	const onFilesPiece = useCallback<OnPiece>((piece) => setFilesState({ scope: filesScope, piece }), [filesScope]);
 	const resetKey = `${workspace}/${own ?? ""}/${shownKeyOf(shown)}`;
 	const [lastResetKey, setLastResetKey] = useState(resetKey);
 	if (lastResetKey !== resetKey) {
@@ -119,10 +129,16 @@ function Ready({
 					(candidate): candidate is SidePart => candidate.slot === "side" && candidate.part === target.part,
 				);
 				if (entry === undefined) return;
+				if (entry.part === FILES_PART) {
+					setFilesState({ scope: filesScope, piece: value === undefined ? NO_PIECE : entry.pieceOf(value) });
+					setOpenSide(null);
+					links.open({ kind: "workspace", workspace }, { kind: "piece", piece: appRoute.format(FILES) });
+					return;
+				}
 				setOpenSide({ part: entry.part, piece: value === undefined ? NO_PIECE : entry.pieceOf(value) });
 			},
 		}),
-		[area, links, own, parts, workspace],
+		[area, filesScope, links, own, parts, workspace],
 	);
 	const sideEntry =
 		openSide === null
@@ -174,8 +190,28 @@ function Ready({
 		/>
 	);
 	const sessionCommands = own === null ? null : <CoordinatorSessionCommands session={own} />;
-	const panel = <Panel held={held} route={route} shown={shown} threads={threads} workspace={workspace} />;
+	const panel = (
+		<Panel
+			filesPiece={filesPiece}
+			held={held}
+			onFilesPiece={onFilesPiece}
+			route={route}
+			shown={shown}
+			threads={threads}
+			workspace={workspace}
+		/>
+	);
 	const chat = <Chat held={held} route={route} />;
+	const phoneTabs = useMemo<readonly TabName[]>(
+		() => [
+			"chat",
+			"threads",
+			"context",
+			...(hasScratchpad ? (["scratchpad"] as const) : []),
+			...(hasFiles ? (["files"] as const) : []),
+		],
+		[hasScratchpad, hasFiles],
+	);
 	if (!narrow)
 		return (
 			<SessionSideProvider value={side}>
@@ -216,8 +252,8 @@ function Ready({
 				</div>
 			</SessionSideProvider>
 		);
-	const phoneTabs = hasScratchpad ? PHONE_TABS_WITH_SCRATCHPAD : PHONE_TABS;
-	const phoneTab = shown.kind === "scratchpad" && !hasScratchpad ? "threads" : shown.kind;
+	const phoneTab =
+		(shown.kind === "scratchpad" && !hasScratchpad) || (shown.kind === "files" && !hasFiles) ? "threads" : shown.kind;
 	return (
 		<SessionSideProvider value={side}>
 			{sessionCommands}
@@ -228,7 +264,13 @@ function Ready({
 					{/* One panel, its content the tab's: a panel per tab lingers a frame beside the next, which jumps. */}
 					<Tabs.Panel
 						className={
-							phoneTab === "chat" ? styles.chat : phoneTab === "scratchpad" ? styles.scratchpadBody : styles.body
+							phoneTab === "chat"
+								? styles.chat
+								: phoneTab === "scratchpad"
+									? styles.scratchpadBody
+									: phoneTab === "files"
+										? styles.filesBody
+										: styles.body
 						}
 						value={phoneTab}
 					>
@@ -258,12 +300,17 @@ function shownKeyOf(shown: Shown): string {
 	}
 }
 
-const PHONE_TABS = ["chat", "threads", "context"] as const;
-const PHONE_TABS_WITH_SCRATCHPAD = ["chat", "threads", "context", "scratchpad"] as const;
+const FILES: AppRoute = { kind: "files" };
 
 /** Whether `shown` is one of a phone's tabs; anything else fills the screen. */
 function isTab(shown: Shown): shown is { readonly kind: TabName } {
-	return shown.kind === "chat" || shown.kind === "threads" || shown.kind === "context" || shown.kind === "scratchpad";
+	return (
+		shown.kind === "chat" ||
+		shown.kind === "threads" ||
+		shown.kind === "context" ||
+		shown.kind === "scratchpad" ||
+		shown.kind === "files"
+	);
 }
 
 /** The chat with the coordinator: its session's own view, without a session's header and side views. */

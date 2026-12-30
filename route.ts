@@ -15,6 +15,7 @@ export type AppRoute =
 	| { readonly kind: "threads" }
 	| { readonly kind: "context" }
 	| { readonly kind: "scratchpad" }
+	| { readonly kind: "files" }
 	| { readonly kind: "new" }
 	| { readonly kind: "settings" };
 
@@ -34,6 +35,7 @@ export const appRoute: RouteShape<AppRoute> = {
 			case "~threads":
 			case "~context":
 			case "~scratchpad":
+			case "~files":
 			case "~new":
 			case "~settings":
 				return segments.length === 1 ? { value: { kind: KINDS[first] }, inner: [] } : undefined;
@@ -48,6 +50,7 @@ const KINDS = {
 	"~threads": "threads",
 	"~context": "context",
 	"~scratchpad": "scratchpad",
+	"~files": "files",
 	"~new": "new",
 	"~settings": "settings",
 } as const;
@@ -58,6 +61,7 @@ export type Shown =
 	| { readonly kind: "threads" }
 	| { readonly kind: "context" }
 	| { readonly kind: "scratchpad" }
+	| { readonly kind: "files" }
 	| { readonly kind: "new" }
 	| { readonly kind: "thread"; readonly session: SessionId }
 	| { readonly kind: "target"; readonly target: Extract<Target, { readonly kind: "workspace" | "thing" }> };
