@@ -31,6 +31,7 @@ import {
 	type SessionDefaults,
 	SessionDefaultsKind,
 } from "@earendil-works/pi-roam/v1/sessions";
+import { serveArchivedSpend } from "./archived-spend.ts";
 import {
 	COORDINATOR_SWITCHES,
 	CoordinatedWorkspace,
@@ -65,6 +66,7 @@ export default defineFacet((host, self) => {
 	const turns = new Turns();
 	serveStore(host);
 	serveExtras(host);
+	serveArchivedSpend(host);
 	serveSelections(host, [Results]);
 	self.contribute(SessionRemoved, ownSessionRemoved(turns));
 	serveReports(host, turns);

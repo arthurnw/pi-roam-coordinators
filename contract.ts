@@ -17,6 +17,7 @@ import {
 	lit,
 	method,
 	nul,
+	num,
 	obj,
 	oneOf,
 	opt,
@@ -28,6 +29,7 @@ import {
 	type ThingId,
 	union,
 	viewer,
+	WorkspaceId,
 } from "@earendil-works/pi-roam/v1";
 import { BoardKind } from "@earendil-works/pi-roam/v1/canvas";
 import { ModelChoice, toolSwitches } from "@earendil-works/pi-roam/v1/harness";
@@ -302,4 +304,33 @@ export const CoordinatorExtras = coordinatorPlugin.remote("extras", {
 			CoordinatorExtrasData,
 		),
 	},
+});
+
+/** Dollars spent, by kind (pi-ai's `Usage["cost"]`). */
+export const SpendCosts = obj({
+	input: num(),
+	output: num(),
+	cacheRead: num(),
+	cacheWrite: num(),
+	total: num(),
+});
+export type SpendCosts = Static<typeof SpendCosts>;
+
+/** Summed spend across all archived child thread sessions of a coordinated workspace. */
+export const ArchivedSpendData = obj({
+	count: int({ min: 0 }),
+	costs: SpendCosts,
+});
+export type ArchivedSpendData = Static<typeof ArchivedSpendData>;
+
+/** Live archived child-thread spend rollup (served by server.ts read-only from disk, read by spend.tsx). */
+export const CoordinatorArchivedSpend = coordinatorPlugin.remote("archived-spend", {
+	version: 1,
+	params: { workspace: WorkspaceId },
+	hostAddress: () => Server(),
+	admission: obj({}),
+	state: {
+		archived: ArchivedSpendData,
+	},
+	methods: {},
 });

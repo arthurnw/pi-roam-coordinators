@@ -124,5 +124,70 @@ describe("rollupSpend", () => {
 			summary.rows.map((r) => r.session),
 			[own, threadA],
 		);
+		assert.equal(summary.archived, null);
+	});
+
+	it("adds archived child-thread spend into totals and exposes a single archived bucket", () => {
+		const summary = rollupSpend(
+			sessions.slice(0, 2),
+			[
+				{
+					kind: "ready",
+					spend: makeSpend([
+						{ costs: { input: 0.1, output: 0.2, cacheRead: 0.05, cacheWrite: 0.01, total: 0.36 } },
+					]),
+				},
+				{
+					kind: "ready",
+					spend: makeSpend([
+						{ costs: { input: 0.4, output: 0.6, cacheRead: 0.1, cacheWrite: 0.02, total: 1.12 } },
+					]),
+				},
+			],
+			{
+				kind: "ready",
+				archived: {
+					count: 3,
+					costs: { input: 1.5, output: 2.0, cacheRead: 0.5, cacheWrite: 0.07, total: 4.07 },
+				},
+			},
+		);
+
+		assert.equal(summary.rows.length, 2);
+		assert.deepEqual(summary.archived, {
+			count: 3,
+			costs: { input: 1.5, output: 2.0, cacheRead: 0.5, cacheWrite: 0.07, total: 4.07 },
+		});
+		assert.ok(Math.abs(summary.costs.input - 2.0) < 1e-9);
+		assert.ok(Math.abs(summary.costs.output - 2.8) < 1e-9);
+		assert.ok(Math.abs(summary.costs.cacheRead - 0.65) < 1e-9);
+		assert.ok(Math.abs(summary.costs.cacheWrite - 0.1) < 1e-9);
+		assert.ok(Math.abs(summary.costs.total - 5.55) < 1e-9);
+	});
+
+	it("omits archived bucket when count is zero or hold is not ready", () => {
+		const liveHolds = [
+			{
+				kind: "ready" as const,
+				spend: makeSpend([{ costs: { input: 0.1, output: 0.1, cacheRead: 0, cacheWrite: 0, total: 0.2 } }]),
+			},
+		];
+
+		const zero = rollupSpend(sessions.slice(0, 1), liveHolds, {
+			kind: "ready",
+			archived: { count: 0, costs: NO_COSTS },
+		});
+		assert.equal(zero.archived, null);
+		assert.ok(Math.abs(zero.costs.total - 0.2) < 1e-9);
+
+		for (const state of [
+			{ kind: "loading" as const },
+			{ kind: "unavailable" as const },
+			{ kind: "failed" as const },
+		]) {
+			const res = rollupSpend(sessions.slice(0, 1), liveHolds, state);
+			assert.equal(res.archived, null);
+			assert.ok(Math.abs(res.costs.total - 0.2) < 1e-9);
+		}
 	});
 });

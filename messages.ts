@@ -119,6 +119,7 @@ export const messages = coordinatorPlugin.messages({
 		spendCacheWrite: "Cache writes",
 		spendSessions: "By session",
 		spendCoordinatorChat: "Coordinator chat",
+		spendArchived: (count: number) => `Archived (${formatNumber(count)})`,
 		spendLoadingCount: (count: number) =>
 			count === 1 ? "Loading 1 session…" : `Loading ${formatNumber(count)} sessions…`,
 		select: "Select",
@@ -240,6 +241,7 @@ export const messages = coordinatorPlugin.messages({
 		spendCacheWrite: "Cache-Schreibzugriffe",
 		spendSessions: "Nach Sitzung",
 		spendCoordinatorChat: "Koordinator-Chat",
+		spendArchived: (count: number) => `Archiviert (${formatNumber(count)})`,
 		spendLoadingCount: (count: number) =>
 			count === 1 ? "1 Sitzung wird geladen…" : `${formatNumber(count)} Sitzungen werden geladen…`,
 		select: "Auswählen",

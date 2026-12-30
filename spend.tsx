@@ -1,19 +1,23 @@
 // Quiet total spend trigger in the Coordinator workspace title bar and its breakdown popover:
-// rolls up `SessionSpend` across the coordinator's own session + all child thread sessions (active and resolved).
+// rolls up `SessionSpend` across the coordinator's own session + active/resolved child threads + archived child threads.
 
 import { Skeleton } from "@earendil-works/elanor-react";
 import type { SessionId, WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { SessionSpend } from "@earendil-works/pi-roam/v1/sessions";
-import { Popover, useHeldEach, useLinks, useMessages, usePopup } from "@earendil-works/pi-roam/v1/web";
+import { Popover, useHeld, useHeldEach, useLinks, useMessages, usePopup } from "@earendil-works/pi-roam/v1/web";
 import { useMemo } from "react";
+import { CoordinatorArchivedSpend } from "./contract.ts";
 import { GROUPS } from "./groups.ts";
 import { costFigure, messages } from "./messages.ts";
 import styles from "./spend.module.css";
-import { rollupSpend, type SpendHoldState, type SpendSession } from "./spend-rollup.ts";
+import { type ArchivedHoldState, rollupSpend, type SpendHoldState, type SpendSession } from "./spend-rollup.ts";
 import type { ThreadsHeld } from "./threads-held.ts";
 
 /** What the spend rollup reads of each session's `SessionSpend`. */
 const SPEND_READ = ["spend"] as const;
+
+/** What the spend rollup reads of `CoordinatorArchivedSpend`. */
+const ARCHIVED_SPEND_READ = ["archived"] as const;
 
 type PartKey = "input" | "output" | "read" | "written";
 
@@ -63,6 +67,7 @@ export function CoordinatorSpend({
 
 	const params = useMemo(() => sessions.map(({ session }) => ({ session })), [sessions]);
 	const holds = useHeldEach(SessionSpend, params, SPEND_READ);
+	const archivedHold = useHeld(CoordinatorArchivedSpend, { workspace }, ARCHIVED_SPEND_READ);
 
 	const summary = useMemo(() => {
 		const states: SpendHoldState[] = holds.map((hold) => {
@@ -71,15 +76,24 @@ export function CoordinatorSpend({
 			if (hold.kind === "unavailable") return { kind: "unavailable" };
 			return { kind: "failed" };
 		});
-		return rollupSpend(sessions, states);
-	}, [sessions, holds]);
+		const archivedState: ArchivedHoldState =
+			archivedHold.kind === "ready"
+				? { kind: "ready", archived: archivedHold.held.data.archived }
+				: archivedHold.kind === "loading"
+					? { kind: "loading" }
+					: archivedHold.kind === "unavailable"
+						? { kind: "unavailable" }
+						: { kind: "failed" };
+		return rollupSpend(sessions, states, archivedState);
+	}, [sessions, holds, archivedHold]);
 
-	if (sessions.length === 0) return null;
+	if (sessions.length === 0 && summary.archived === null) return null;
 
-	const initialLoading = summary.readyCount === 0 && summary.loadingCount > 0;
-	const allMissing = summary.readyCount === 0 && summary.loadingCount === 0;
+	const hasFigure = summary.readyCount > 0 || summary.archived !== null;
+	const initialLoading = !hasFigure && summary.loadingCount > 0;
+	const allMissing = !hasFigure && summary.loadingCount === 0;
 	const { costs } = summary;
-	const money = (amount: number) => (summary.readyCount === 0 ? t("noFigure") : t("money", amount));
+	const money = (amount: number) => (!hasFigure ? t("noFigure") : t("money", amount));
 	const parts: readonly { readonly key: PartKey; readonly label: string; readonly value: number }[] = [
 		{ key: "input", label: t("spendInput"), value: costs.input },
 		{ key: "output", label: t("spendOutput"), value: costs.output },
@@ -90,7 +104,7 @@ export function CoordinatorSpend({
 	return (
 		<Popover.Root popup={popup}>
 			<Popover.Trigger
-				aria-label={summary.readyCount === 0 ? t("spendName") : t("spendFigureName", costs.total)}
+				aria-label={!hasFigure ? t("spendName") : t("spendFigureName", costs.total)}
 				className={styles.trigger}
 				data-coordinator-spend=""
 			>
@@ -169,6 +183,14 @@ export function CoordinatorSpend({
 										</li>
 									);
 								})}
+								{summary.archived !== null ? (
+									<li className={styles.archivedRow} data-coordinator-spend-archived="">
+										<span className={styles.sessionName}>{t("spendArchived", summary.archived.count)}</span>
+										<span className={styles.sessionCostMuted}>
+											{t("money", summary.archived.costs.total)}
+										</span>
+									</li>
+								) : null}
 							</ul>
 						</section>
 					</Popover.Popup>

@@ -30,16 +30,31 @@ export type SpendHoldState =
 	| { readonly kind: "failed" }
 	| { readonly kind: "ready"; readonly spend: Spend | null };
 
+/** Summed spend across all archived child threads of a coordinator, read from disk on the server. */
+export type ArchivedSpend = {
+	readonly count: number;
+	readonly costs: Costs;
+};
+
+/** The state of the `CoordinatorArchivedSpend` hold, decoupled from React hooks for pure testing. */
+export type ArchivedHoldState =
+	| { readonly kind: "loading" }
+	| { readonly kind: "unavailable" }
+	| { readonly kind: "failed" }
+	| { readonly kind: "ready"; readonly archived: ArchivedSpend };
+
 /** One session's rolled-up spend row for the popover list. */
 export type SessionSpendRow = SpendSession & {
 	readonly state: "loading" | "ready" | "unavailable" | "failed";
 	readonly costs: Costs;
 };
 
-/** Rolled-up spend across the coordinator's own session and all its child threads. */
+/** Rolled-up spend across the coordinator's own session, active/resolved child threads, and archived child threads. */
 export type CoordinatorSpendSummary = {
 	readonly costs: Costs;
 	readonly rows: readonly SessionSpendRow[];
+	/** Non-null when at least one archived child thread exists for this coordinator. */
+	readonly archived: ArchivedSpend | null;
 	readonly loadingCount: number;
 	readonly readyCount: number;
 	readonly unavailableCount: number;
@@ -63,13 +78,15 @@ export function sumSessionSpend(spend: Spend): Costs {
 }
 
 /**
- * Rolls up `SessionSpend` across `sessions` (matching `holds` by index): totals input/output/cacheRead/cacheWrite/total
- * across all ready sessions and sorts rows highest spend first (ready before loading before unavailable/failed,
- * coordinator first on ties).
+ * Rolls up `SessionSpend` across `sessions` (matching `holds` by index) plus optional `archivedHold`:
+ * totals input/output/cacheRead/cacheWrite/total across all ready live sessions and archived child threads,
+ * sorts live rows highest spend first (ready before loading before unavailable/failed, coordinator first on ties),
+ * and buckets all archived child threads into a single `archived` summary when `count > 0`.
  */
 export function rollupSpend(
 	sessions: readonly SpendSession[],
 	holds: readonly SpendHoldState[],
+	archivedHold?: ArchivedHoldState,
 ): CoordinatorSpendSummary {
 	let input = 0;
 	let output = 0;
@@ -104,6 +121,16 @@ export function rollupSpend(
 		return { ...session, state: "ready", costs };
 	});
 
+	let archived: ArchivedSpend | null = null;
+	if (archivedHold?.kind === "ready" && archivedHold.archived.count > 0) {
+		archived = archivedHold.archived;
+		input += archived.costs.input;
+		output += archived.costs.output;
+		cacheRead += archived.costs.cacheRead;
+		cacheWrite += archived.costs.cacheWrite;
+		total += archived.costs.total;
+	}
+
 	rows.sort((a, b) => {
 		const rankDiff = stateRank(a.state) - stateRank(b.state);
 		if (rankDiff !== 0) return rankDiff;
@@ -115,6 +142,7 @@ export function rollupSpend(
 	return {
 		costs: { input, output, cacheRead, cacheWrite, total },
 		rows,
+		archived,
 		loadingCount,
 		readyCount,
 		unavailableCount,
