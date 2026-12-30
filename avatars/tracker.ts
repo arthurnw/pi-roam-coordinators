@@ -25,6 +25,7 @@ let pointerX = 0,
 	pointerY = 0,
 	following = false,
 	running = false,
+	rafId = 0,
 	recenter = 0;
 let observer: IntersectionObserver | null = null;
 let reducedMotion: MediaQueryList | null = null;
@@ -38,7 +39,7 @@ function kick() {
 	running = true;
 	// Panels open and resize without a scroll or resize event; measure again each time the loop starts.
 	invalidate();
-	requestAnimationFrame(loop);
+	rafId = requestAnimationFrame(loop);
 }
 
 /**
@@ -91,8 +92,11 @@ function loop() {
 			a.py = y;
 		}
 	}
-	if (moving) requestAnimationFrame(loop);
-	else running = false;
+	if (moving) rafId = requestAnimationFrame(loop);
+	else {
+		rafId = 0;
+		running = false;
+	}
 }
 
 function attach() {
@@ -118,6 +122,11 @@ function detach() {
 	observer?.disconnect();
 	observer = null;
 	clearTimeout(recenter);
+	if (rafId !== 0) {
+		cancelAnimationFrame(rafId);
+		rafId = 0;
+	}
+	running = false;
 	following = false;
 }
 

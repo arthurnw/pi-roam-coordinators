@@ -63,11 +63,17 @@ function kindOfRow(row: Element): AckRowKind {
 }
 
 /** Marks or unmarks hidden ack rows inside every transcript list under `root`. */
-export function syncHiddenAckRows(root: ParentNode): void {
+export function syncHiddenAckRows(root: ParentNode, kindCache?: WeakMap<Element, AckRowKind>): void {
 	const lists = root.querySelectorAll("[data-transcript-scroller] [data-selectable]");
 	for (const list of lists) {
 		const rows = Array.from(list.children).filter((child) => child.hasAttribute("data-row-key"));
-		const kinds = rows.map(kindOfRow);
+		const kinds = rows.map((row) => {
+			const cached = kindCache?.get(row);
+			if (cached !== undefined) return cached;
+			const kind = kindOfRow(row);
+			kindCache?.set(row, kind);
+			return kind;
+		});
 		const hidden = classifyHiddenAckRows(kinds);
 		for (let i = 0; i < rows.length; i++) {
 			const row = rows[i]!;
@@ -82,21 +88,57 @@ export function syncHiddenAckRows(root: ParentNode): void {
 	}
 }
 
+/**
+ * Invalidates cached row classifications touched by `records` and returns `true` if any mutation may affect
+ * transcript rows (ignoring unrelated subtrees such as composer typing).
+ */
+export function invalidateAckCacheForMutations(
+	records: readonly Pick<MutationRecord, "type" | "target">[],
+	kindCache: WeakMap<Element, AckRowKind>,
+): boolean {
+	let relevant = false;
+	for (const record of records) {
+		const target = record.target;
+		const el = target instanceof Element ? target : target.parentElement;
+		if (el === null) continue;
+		if (el.closest("[data-composer]") !== null) continue;
+		const row = el.closest("[data-row-key]");
+		if (row !== null) {
+			kindCache.delete(row);
+			relevant = true;
+			continue;
+		}
+		if (record.type === "childList") {
+			if (
+				el.hasAttribute("data-selectable") ||
+				el.closest("[data-transcript-scroller]") !== null ||
+				el.querySelector("[data-transcript-scroller]") !== null
+			) {
+				relevant = true;
+			}
+		}
+	}
+	return relevant;
+}
+
 /** Keeps standalone "✓" ack turns hidden in the Coordinator chat container hosted at `ref`. */
 export function useHideCoordinatorAcks(ref: RefObject<HTMLDivElement | null>, session: SessionId | null): void {
 	useEffect(() => {
 		const root = ref.current;
 		if (root === null || session === null || typeof MutationObserver === "undefined") return;
-		syncHiddenAckRows(root);
+		const kindCache = new WeakMap<Element, AckRowKind>();
+		syncHiddenAckRows(root, kindCache);
 		let frame: number | undefined;
 		const schedule = () => {
 			if (frame !== undefined) return;
 			frame = requestAnimationFrame(() => {
 				frame = undefined;
-				syncHiddenAckRows(root);
+				syncHiddenAckRows(root, kindCache);
 			});
 		};
-		const observer = new MutationObserver(schedule);
+		const observer = new MutationObserver((records) => {
+			if (invalidateAckCacheForMutations(records, kindCache)) schedule();
+		});
 		observer.observe(root, { childList: true, subtree: true, characterData: true });
 		return () => {
 			observer.disconnect();

@@ -291,4 +291,32 @@ describe("ArchivedSpendReader", () => {
 		assert.equal(live[1]!.session, "arch-missing");
 		assert.deepEqual(live[1]!.costs, { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 });
 	});
+
+	it("bounds the worker cache to maxCacheEntries", () => {
+		const dataDir = makeTempDataDir();
+		for (const id of ["s1", "s2", "s3"]) {
+			writeWorkerDb(dataDir, id, [
+				{
+					id: 1,
+					kind: "pi.usage",
+					revisions: [
+						{
+							seq: 1,
+							kind: "base",
+							content: JSON.stringify({
+								models: { m: { cost: { input: 0.1, output: 0.1, cacheRead: 0, cacheWrite: 0, total: 0.2 } } },
+								tools: {},
+							}),
+						},
+					],
+				},
+			]);
+		}
+		const reader = new ArchivedSpendReader(dataDir, 2);
+		reader.forSession("s1");
+		reader.forSession("s2");
+		assert.equal(reader.cacheSize, 2);
+		reader.forSession("s3");
+		assert.equal(reader.cacheSize, 2);
+	});
 });

@@ -125,6 +125,8 @@ export type Looks = {
 	readonly started: Map<SessionId, EpochMs>;
 };
 
+const MAX_STARTED_CACHE = 1000;
+
 /**
  * A session whose worker died as its run ended stays busy in Roam's rows until someone opens it: nobody is left to say
  * that it is done. So one said to be busy without a worker is started once, and tells.
@@ -135,6 +137,11 @@ async function refreshed({ session, touchedAt }: Live, looks: Looks, root: Ctx<P
 		await (await root.get(SessionControl, { session })).answer({}, root);
 		// Only then: one that didn't start is tried again by the next sweep.
 		looks.started.set(session, touchedAt);
+		while (looks.started.size > MAX_STARTED_CACHE) {
+			const oldest = looks.started.keys().next().value;
+			if (oldest === undefined) break;
+			looks.started.delete(oldest);
+		}
 	} catch (error) {
 		reportError("coordinator: starting a session that seems busy", error, root);
 	}

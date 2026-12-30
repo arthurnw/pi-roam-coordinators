@@ -72,52 +72,76 @@ export function CornerAvatar({
 	const modal = useModalRouteView();
 	const ref = useRef<HTMLDivElement>(null);
 	const [faded, setFaded] = useState(false);
-	const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(() =>
-		session ? findTranscriptHost(session) : null,
-	);
+	const [portalState, setPortalState] = useState<{
+		readonly session: SessionId | null;
+		readonly el: HTMLElement | null;
+	}>(() => ({
+		session,
+		el: session ? findTranscriptHost(session) : null,
+	}));
 
 	const extras = hold.kind === "ready" ? hold.held.data.extras : undefined;
 	const corner = extras?.cornerAvatar ?? "off";
 	const avatar = extras?.avatar ?? null;
 	const visible = Boolean(avatar) && corner !== "off" && modal.kind === "none" && session !== null;
-	const liveTarget = session ? findTranscriptHost(session) : null;
-	const target = liveTarget ?? (portalTarget?.isConnected ? portalTarget : null);
+	const target = portalState.session === session && portalState.el?.isConnected ? portalState.el : null;
 
 	useEffect(() => {
 		if (!visible || !session || typeof document === "undefined") {
-			setPortalTarget(null);
+			setPortalState({ session: null, el: null });
 			return;
 		}
 		const existing = findTranscriptHost(session);
 		if (existing) {
-			setPortalTarget((prev) => (prev === existing ? prev : existing));
+			setPortalState((prev) =>
+				prev.session === session && prev.el === existing ? prev : { session, el: existing },
+			);
 			return;
 		}
-		setPortalTarget(null);
+		setPortalState({ session, el: null });
 		const root = document.querySelector("main") ?? document.body;
+		let rafId: number | undefined;
 		const observer = new MutationObserver(() => {
-			const found = findTranscriptHost(session);
-			if (found) {
-				setPortalTarget(found);
-				observer.disconnect();
-			}
+			if (rafId !== undefined) return;
+			rafId = requestAnimationFrame(() => {
+				rafId = undefined;
+				const found = findTranscriptHost(session);
+				if (found) {
+					setPortalState({ session, el: found });
+					observer.disconnect();
+				}
+			});
 		});
 		observer.observe(root, { childList: true, subtree: true });
-		return () => observer.disconnect();
+		return () => {
+			observer.disconnect();
+			if (rafId !== undefined) cancelAnimationFrame(rafId);
+		};
 	}, [session, visible]);
 
 	useEffect(() => {
 		if (!visible || !target) return;
+		let rafId: number | undefined;
+		let lastX = 0;
+		let lastY = 0;
 		const onMove = (e: PointerEvent) => {
-			const el = ref.current;
-			if (!el) return;
-			const r = el.getBoundingClientRect();
-			const inside =
-				e.clientX >= r.left - 8 && e.clientX <= r.right + 8 && e.clientY >= r.top - 8 && e.clientY <= r.bottom + 8;
-			setFaded(inside);
+			lastX = e.clientX;
+			lastY = e.clientY;
+			if (rafId !== undefined) return;
+			rafId = requestAnimationFrame(() => {
+				rafId = undefined;
+				const el = ref.current;
+				if (!el) return;
+				const r = el.getBoundingClientRect();
+				const inside = lastX >= r.left - 8 && lastX <= r.right + 8 && lastY >= r.top - 8 && lastY <= r.bottom + 8;
+				setFaded(inside);
+			});
 		};
 		window.addEventListener("pointermove", onMove, { passive: true });
-		return () => window.removeEventListener("pointermove", onMove);
+		return () => {
+			window.removeEventListener("pointermove", onMove);
+			if (rafId !== undefined) cancelAnimationFrame(rafId);
+		};
 	}, [visible, target]);
 
 	if (!visible || !target) return null;

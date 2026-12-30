@@ -31,7 +31,8 @@ export function AnimatedAvatar({
 		() => ({ "--bd": `-${seconds(0, 6)}`, "--blink": seconds(4, 7), "--ph": `-${seconds(0, 3)}` }) as CSSProperties,
 	);
 	const markup = useMemo(() => ({ __html: def.body(uid) + ask(def.style) }), [def, uid]);
-	useEffect(() => (track && ref.current ? trackAvatar(ref.current) : undefined), [track]);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: re-bind `.track` element when avatar `id` swaps SVG markup.
+	useEffect(() => (track && ref.current ? trackAvatar(ref.current) : undefined), [track, id]);
 	const box = size ?? "1em";
 	return (
 		<svg

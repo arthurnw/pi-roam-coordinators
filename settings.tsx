@@ -92,14 +92,18 @@ async function fileToAvatarDataUrl(file: File): Promise<string | null> {
 	}
 	try {
 		const bitmap = await createImageBitmap(file);
-		const side = Math.min(bitmap.width, bitmap.height);
-		const sx = Math.round((bitmap.width - side) / 2);
-		const sy = Math.round((bitmap.height - side) / 2);
-		const canvas = document.createElement("canvas");
-		canvas.width = AVATAR_PX;
-		canvas.height = AVATAR_PX;
-		canvas.getContext("2d")?.drawImage(bitmap, sx, sy, side, side, 0, 0, AVATAR_PX, AVATAR_PX);
-		return canvas.toDataURL("image/webp", 0.9);
+		try {
+			const side = Math.min(bitmap.width, bitmap.height);
+			const sx = Math.round((bitmap.width - side) / 2);
+			const sy = Math.round((bitmap.height - side) / 2);
+			const canvas = document.createElement("canvas");
+			canvas.width = AVATAR_PX;
+			canvas.height = AVATAR_PX;
+			canvas.getContext("2d")?.drawImage(bitmap, sx, sy, side, side, 0, 0, AVATAR_PX, AVATAR_PX);
+			return canvas.toDataURL("image/webp", 0.9);
+		} finally {
+			bitmap.close();
+		}
 	} catch {
 		return null;
 	}

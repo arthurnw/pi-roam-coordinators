@@ -88,19 +88,19 @@ export function readWorkerUsageCosts(dbPath: string): SpendCosts {
 		db = new DatabaseSync(dbPath, { readOnly: true });
 		const rows = db
 			.prepare(
-				`SELECT d.id, r.seq, r.content
+				`SELECT r.content
 				 FROM chord_documents d
 				 JOIN chord_revisions r ON r.document_id = d.id
 				 WHERE d.kind = 'pi.usage' AND r.kind = 'base'
-				 ORDER BY d.id, r.seq DESC`,
+				   AND r.seq = (
+				     SELECT MAX(r2.seq)
+				     FROM chord_revisions r2
+				     WHERE r2.document_id = d.id AND r2.kind = 'base'
+				   )`,
 			)
-			.all() as Array<{ id: number; seq: number; content: string }>;
+			.all() as Array<{ content: string }>;
 
-		const seenDocs = new Set<number>();
 		for (const row of rows) {
-			if (seenDocs.has(row.id)) continue;
-			seenDocs.add(row.id);
-
 			let parsed: {
 				models?: Record<string, unknown>;
 				tools?: Record<string, unknown>;
@@ -159,15 +159,19 @@ export function readArchivedChildSessions(serverDbPath: string, workspace: strin
 	}
 }
 
+const DEFAULT_MAX_CACHE_ENTRIES = 2048;
+
 /**
- * Stateful read-only reader for archived child-thread spend with per-worker `(mtimeMs, size)` caching.
+ * Stateful read-only reader for archived child-thread spend with bounded per-worker `(mtimeMs, size)` caching.
  */
 export class ArchivedSpendReader {
 	readonly #dataDir: string;
+	readonly #maxCacheEntries: number;
 	readonly #workerCache = new Map<string, CachedWorkerCosts>();
 
-	constructor(dataDir: string) {
+	constructor(dataDir: string, maxCacheEntries = DEFAULT_MAX_CACHE_ENTRIES) {
 		this.#dataDir = dataDir;
+		this.#maxCacheEntries = Math.max(1, maxCacheEntries);
 	}
 
 	forSession(sessionId: string): SpendCosts {
@@ -179,10 +183,19 @@ export class ArchivedSpendReader {
 		}
 		const cached = this.#workerCache.get(sessionId);
 		if (cached !== undefined && sameStamp(cached.stamp, stamp)) {
+			// Refresh insertion order for LRU eviction.
+			this.#workerCache.delete(sessionId);
+			this.#workerCache.set(sessionId, cached);
 			return cached.costs;
 		}
 		const costs = readWorkerUsageCosts(dbPath);
+		if (this.#workerCache.has(sessionId)) this.#workerCache.delete(sessionId);
 		this.#workerCache.set(sessionId, { stamp, costs });
+		while (this.#workerCache.size > this.#maxCacheEntries) {
+			const oldest = this.#workerCache.keys().next().value;
+			if (oldest === undefined) break;
+			this.#workerCache.delete(oldest);
+		}
 		return costs;
 	}
 

@@ -17,6 +17,60 @@ const PAGES_MAX = 5;
 
 const NOTHING: Waiting = new Map();
 
+type SharedFetch = {
+	readonly revision: unknown;
+	readonly promise: Promise<Waiting>;
+	value?: Waiting;
+};
+
+/**
+ * Deduplicates `actionablePage` RPCs across all `useWaiting()` callers on the page (e.g. every coordinator row
+ * in `anw.rail`, the Coordinator screen, and `SessionCornerAvatarHold`), keyed by `held.plain` and `revision`.
+ */
+const sharedFetches = new WeakMap<object, SharedFetch>();
+
+/** Pure helper for fetching/deduplicating actionable requests per `(plain, revision)`. Exported for unit testing. */
+export function fetchWaitingShared(
+	plain: {
+		readonly actionablePage: (
+			args: { readonly limit: number; readonly after?: RequestView["request"] },
+			ctx: Parameters<Parameters<ReturnType<typeof useAction>["overlap"]>[0]>[0],
+		) => Promise<{ readonly rows: readonly RequestView[]; readonly next?: RequestView["request"] }>;
+	},
+	revision: unknown,
+	overlap: ReturnType<typeof useAction>["overlap"],
+): Promise<Waiting> {
+	const existing = sharedFetches.get(plain);
+	if (existing !== undefined && existing.revision === revision) {
+		return existing.promise;
+	}
+	const entry: SharedFetch = {
+		revision,
+		promise: overlap(async (ctx) => {
+			const views: RequestView[] = [];
+			let after: RequestView["request"] | undefined;
+			for (let page = 0; page < PAGES_MAX; page++) {
+				const read = await plain.actionablePage({ limit: PAGE, ...(after === undefined ? {} : { after }) }, ctx);
+				views.push(...read.rows);
+				after = read.next;
+				if (after === undefined) break;
+			}
+			return bySession(views);
+		}).then((read) => {
+			if (read.kind === "done") {
+				entry.value = read.value;
+				return read.value;
+			}
+			if (sharedFetches.get(plain) === entry) sharedFetches.delete(plain);
+			throw new Error("waiting fetch did not complete");
+		}),
+	};
+	// Prevent unhandled rejection warnings when all callers unmount before a failed/cancelled read settles.
+	entry.promise.catch(() => {});
+	sharedFetches.set(plain, entry);
+	return entry.promise;
+}
+
 /** What waits for the reader (see the file's head); nothing until it is read, or where it can't be. */
 export function useWaiting(): Waiting {
 	const hold = useHeld(RequestInbox, {}, READ);
@@ -25,26 +79,24 @@ export function useWaiting(): Waiting {
 	const connection = useRegistry(PageConnection);
 	const connected = connection === undefined || connection === "connected";
 	const { overlap } = useAction(held);
-	const [waiting, setWaiting] = useState(NOTHING);
+	const [waiting, setWaiting] = useState<Waiting>(() => {
+		if (held === undefined || revision === undefined) return NOTHING;
+		const existing = sharedFetches.get(held.plain);
+		return existing !== undefined && existing.revision === revision && existing.value !== undefined
+			? existing.value
+			: NOTHING;
+	});
 	useEffect(() => {
 		if (held === undefined || !connected || revision === undefined) return;
 		let current = true;
-		void overlap(async (ctx) => {
-			const views: RequestView[] = [];
-			let after: RequestView["request"] | undefined;
-			for (let page = 0; page < PAGES_MAX; page++) {
-				const read = await held.plain.actionablePage(
-					{ limit: PAGE, ...(after === undefined ? {} : { after }) },
-					ctx,
-				);
-				views.push(...read.rows);
-				after = read.next;
-				if (after === undefined) break;
-			}
-			return bySession(views);
-		}).then((read) => {
-			if (current && read.kind === "done") setWaiting(read.value);
-		});
+		void fetchWaitingShared(held.plain, revision, overlap).then(
+			(value) => {
+				if (current) setWaiting(value);
+			},
+			() => {
+				// Keep the last known value on transient cancellation/failure.
+			},
+		);
 		return () => {
 			current = false;
 		};
