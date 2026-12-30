@@ -287,10 +287,12 @@ export const CoordinatorExtrasData = obj({
 });
 export type CoordinatorExtrasData = Static<typeof CoordinatorExtrasData>;
 
+export const DEFAULT_WORKTREE_ROOT = "~/worktrees";
+
 export const DEFAULT_COORDINATOR_EXTRAS: CoordinatorExtrasData = {
 	worktreePerThread: true,
 	worktreeMode: "detached",
-	worktreeRoot: "~/worktrees",
+	worktreeRoot: DEFAULT_WORKTREE_ROOT,
 	branchPrefix: "",
 	postCreateCommand: "",
 	writeGuard: true,

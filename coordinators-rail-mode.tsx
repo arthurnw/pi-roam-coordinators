@@ -2,44 +2,24 @@
 // shows all coordinators with their configured avatars, waiting/working status, and active highlight.
 
 import { Tooltip } from "@earendil-works/elanor-react";
-import { idOf, type RolePlaceRow, sessionOf, Workspace, type WorkspaceId } from "@earendil-works/pi-roam/v1";
-import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
-import { useHeldEach, useLinks, useMessages, useThings, useWorkspace } from "@earendil-works/pi-roam/v1/web";
+import type { RolePlaceRow, WorkspaceId } from "@earendil-works/pi-roam/v1";
+import { useLinks, useMessages } from "@earendil-works/pi-roam/v1/web";
 import type { RailCollapsedSectionProps, RailModeProps } from "anw-rail/contract.web";
 import { useMemo } from "react";
 import type { AvatarState } from "./avatars/state.ts";
 import { WorkspaceAvatar } from "./avatars/workspace-avatar.tsx";
-import { CoordinatorApp, CoordinatorKind } from "./contract.ts";
-import { useCoordinators } from "./coordinators.ts";
+import { CoordinatorApp } from "./contract.ts";
+import { useCoordinatorList, useWorkingThreadCount, useWorkspaceCoordinator } from "./coordinators.ts";
 import { messages } from "./messages.ts";
 import { StatusMark } from "./status-mark.tsx";
 import { useThreadsAvatarState } from "./threads-held.ts";
-import { useWaiting, type Waiting } from "./waiting.ts";
+import type { Waiting } from "./waiting.ts";
 import "./coordinators-rail-mode.css";
-
-const COUNTED = 20;
-const INFO = ["info"] as const;
-const OWN_COORDINATOR = { kind: CoordinatorKind, from: "here" } as const;
-const SESSIONS = ["children", "activity"] as const;
 
 export function CoordinatorsRailList({ activePath, onNavigate }: RailModeProps) {
 	const { t } = useMessages(messages);
-	const list = useCoordinators();
-	const requests = useWaiting();
-	const waiting = useWaitingByPlace(requests);
+	const { list, requests, waiting, rows, counted } = useCoordinatorList();
 	const activeSet = useMemo(() => new Set(activePath), [activePath]);
-
-	const rows = useMemo(() => (list.kind === "ready" ? sorted(list.rows, waiting) : []), [list, waiting]);
-	const counted = useMemo(
-		() =>
-			new Set(
-				[...rows]
-					.sort(lastActive)
-					.slice(0, COUNTED)
-					.map(({ workspace }) => workspace),
-			),
-		[rows],
-	);
 
 	if (list.kind === "loading") return null;
 	if (list.kind === "failed") return <div className="coord-rail-empty">{list.error}</div>;
@@ -118,17 +98,7 @@ function CoordinatorRow({
 
 function Working({ workspace }: { readonly workspace: WorkspaceId }) {
 	const { t } = useMessages(messages);
-	const hold = useWorkspace(workspace, SESSIONS);
-	if (hold.kind !== "ready") return null;
-	const { children, activity } = hold.held.data;
-	const own = activity.summary?.session;
-	const working = children.rows.filter(
-		(row) =>
-			row.kind === SessionWorkspace.name &&
-			row.presence.kind === "present" &&
-			row.presence.attention === "working" &&
-			sessionOf(row.workspace) !== own,
-	).length;
+	const working = useWorkingThreadCount(workspace);
 	return working === 0 ? null : (
 		<span className="coord-rail-works">
 			<StatusMark reason={undefined} status="working" />
@@ -137,47 +107,11 @@ function Working({ workspace }: { readonly workspace: WorkspaceId }) {
 	);
 }
 
-function sorted(rows: readonly RolePlaceRow[], waiting: ReadonlyMap<WorkspaceId, number>): readonly RolePlaceRow[] {
-	const waits = ({ workspace }: RolePlaceRow) => (waiting.has(workspace) ? 1 : 0);
-	return [...rows].sort((a, b) => waits(b) - waits(a) || lastActive(a, b));
-}
-
-function lastActive(a: RolePlaceRow, b: RolePlaceRow): number {
-	return (b.activity?.touchedAt ?? 0) - (a.activity?.touchedAt ?? 0);
-}
-
-function useWaitingByPlace(waiting: Waiting): ReadonlyMap<WorkspaceId, number> {
-	const sessions = useMemo(() => [...waiting.keys()].map((session) => ({ workspace: session })), [waiting]);
-	const places = useHeldEach(Workspace, sessions, INFO);
-	return useMemo(() => {
-		const counts = new Map<WorkspaceId, number>();
-		for (const place of places) {
-			const parent = place.kind === "ready" ? place.held.data.info.parent : null;
-			if (parent !== null) counts.set(parent, (counts.get(parent) ?? 0) + 1);
-		}
-		return counts;
-	}, [places]);
-}
-
 /** Compact 52px collapsed-rail dock showing live coordinator avatars with tooltips and active state. */
 export function CoordinatorsCollapsedDock({ activePath }: RailCollapsedSectionProps) {
 	const { t } = useMessages(messages);
-	const list = useCoordinators();
-	const requests = useWaiting();
-	const waiting = useWaitingByPlace(requests);
+	const { list, requests, waiting, rows, counted } = useCoordinatorList();
 	const activeSet = useMemo(() => new Set(activePath), [activePath]);
-
-	const rows = useMemo(() => (list.kind === "ready" ? sorted(list.rows, waiting) : []), [list, waiting]);
-	const counted = useMemo(
-		() =>
-			new Set(
-				[...rows]
-					.sort(lastActive)
-					.slice(0, COUNTED)
-					.map(({ workspace }) => workspace),
-			),
-		[rows],
-	);
 
 	if (list.kind !== "ready" || rows.length === 0) return null;
 
@@ -229,11 +163,7 @@ function LiveCoordinatorDockItem({
 	readonly requests: Waiting;
 	readonly active: boolean;
 }) {
-	const things = useThings(row.workspace, OWN_COORDINATOR);
-	const coordinator =
-		things.kind === "ready"
-			? things.rows.map((item) => idOf(CoordinatorKind, item)).find((id) => id !== undefined)
-			: undefined;
+	const coordinator = useWorkspaceCoordinator(row.workspace);
 	const state = useThreadsAvatarState(row.workspace, coordinator, requests);
 	return <CoordinatorDockLink active={active} row={row} state={state} waiting={waiting} />;
 }

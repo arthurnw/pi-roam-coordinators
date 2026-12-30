@@ -10,7 +10,6 @@ import {
 	AddIcon,
 	ArrowBackIcon,
 	ErrorLine,
-	type Held,
 	HostedView,
 	type Target,
 	useAction,
@@ -24,7 +23,6 @@ import { SessionFrame, StartComposer } from "@earendil-works/pi-roam/v1/web/codi
 import { type ReactNode, useMemo } from "react";
 import styles from "./app.module.css";
 import { ContextTab } from "./context.tsx";
-import type { CoordinatorKind } from "./contract.ts";
 import { useMayMakeIn } from "./makes.ts";
 import { messages } from "./messages.ts";
 import { Overview } from "./overview.tsx";
@@ -32,13 +30,9 @@ import { type AppRoute, appRoute, CHAT, type Route, type Shown } from "./route.t
 import { ScratchpadTab, useScratchpadPart } from "./scratchpad-tab.tsx";
 import { ClosedThread } from "./slots.ts";
 import { type ThreadActs, ThreadHead } from "./thread-head.tsx";
-import type { ThreadsHeld } from "./threads-held.ts";
+import { COORDINATOR_READ, type CoordinatorHeld, type ThreadsHeld } from "./threads-held.ts";
 
-/** What the app reads of the Coordinator. */
-export const COORDINATOR_READ = ["goal", "session", "threads"] as const;
-
-/** The Coordinator as the app holds it. */
-export type CoordinatorHeld = Held<typeof CoordinatorKind.contract, typeof COORDINATOR_READ>;
+export { COORDINATOR_READ, type CoordinatorHeld };
 
 /** What the panel takes. */
 export type PanelProps = {

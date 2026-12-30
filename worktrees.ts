@@ -6,11 +6,11 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
-import type { WorktreeMode } from "./contract.ts";
+import { DEFAULT_WORKTREE_ROOT, type WorktreeMode } from "./contract.ts";
 
 const execFileAsync = promisify(execFile);
 
-export const DEFAULT_WORKTREE_ROOT = "~/worktrees";
+export { DEFAULT_WORKTREE_ROOT };
 
 /** Expands a leading `~` or `~/` to the user's home directory. */
 export function expandHome(folder: string): string {

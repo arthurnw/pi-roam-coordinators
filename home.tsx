@@ -3,56 +3,29 @@
 // the place it is in where that isn't Pi itself. New makes one right below Pi, for someone who may.
 //
 // What waits comes from the reader's Inbox, one read for all rows. What works is each workspace's own sessions, held for
-// the most recently active rows alone (`COUNTED`): work moves a workspace up the list, so further down none is going on.
+// the most recently active rows alone (`COUNTED_COORDINATORS`): work moves a workspace up the list, so further down none
+// is going on.
 
 import { Button, ButtonLink, Container, EmptyState } from "@earendil-works/elanor-react";
-import { type RolePlaceRow, sessionOf, Workspace, type WorkspaceId } from "@earendil-works/pi-roam/v1";
+import type { RolePlaceRow, WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { CodingApp } from "@earendil-works/pi-roam/v1/coding";
-import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
-import {
-	AddIcon,
-	AddThing,
-	homePath,
-	TitleRow,
-	useHeldEach,
-	useLinks,
-	useMessages,
-	useSheet,
-	useWorkspace,
-} from "@earendil-works/pi-roam/v1/web";
+import { AddIcon, AddThing, homePath, TitleRow, useLinks, useMessages, useSheet } from "@earendil-works/pi-roam/v1/web";
 import { TimeAgo } from "@earendil-works/pi-roam/v1/web/sessions";
-import { useMemo } from "react";
 import styles from "./app.module.css";
 import { WorkspaceAvatar } from "./avatars/workspace-avatar.tsx";
 import { CoordinatedWorkspace } from "./contract.ts";
-import { useCoordinators, usePiToMakeIn } from "./coordinators.ts";
+import { useCoordinatorList, usePiToMakeIn, useWorkingThreadCount } from "./coordinators.ts";
 import { HoldState } from "./hold-state.tsx";
 import { messages } from "./messages.ts";
 import { StatusMark } from "./status-mark.tsx";
-import { useWaiting, type Waiting } from "./waiting.ts";
-
-/** How many rows, the last active ones, hold their sessions to count the working ones. */
-const COUNTED = 20;
+import type { Waiting } from "./waiting.ts";
 
 /** The list (see the file's head). */
 export function CoordinatorsHome() {
 	const { t } = useMessages(messages);
-	const list = useCoordinators();
+	const { list, requests, waiting, rows, counted } = useCoordinatorList();
 	const pi = usePiToMakeIn();
-	const requests = useWaiting();
-	const waiting = useWaitingByPlace(requests);
 	const sheet = useSheet();
-	const rows = useMemo(() => (list.kind === "ready" ? sorted(list.rows, waiting) : []), [list, waiting]);
-	const counted = useMemo(
-		() =>
-			new Set(
-				[...rows]
-					.sort(lastActive)
-					.slice(0, COUNTED)
-					.map(({ workspace }) => workspace),
-			),
-		[rows],
-	);
 	if (list.kind !== "ready") return <HoldState hold={list} />;
 	return (
 		<Container className={styles.page}>
@@ -120,33 +93,6 @@ export function CoordinatorsHome() {
 
 const NEW = "new";
 
-/** `rows` with those that have something waiting first, then the last active. */
-function sorted(rows: readonly RolePlaceRow[], waiting: ReadonlyMap<WorkspaceId, number>): readonly RolePlaceRow[] {
-	const waits = ({ workspace }: RolePlaceRow) => (waiting.has(workspace) ? 1 : 0);
-	return [...rows].sort((a, b) => waits(b) - waits(a) || lastActive(a, b));
-}
-
-/** The last active first. */
-function lastActive(a: RolePlaceRow, b: RolePlaceRow): number {
-	return (b.activity?.touchedAt ?? 0) - (a.activity?.touchedAt ?? 0);
-}
-
-/** How many threads wait for the reader in each place: the parents of the sessions that ask them something. */
-function useWaitingByPlace(waiting: Waiting): ReadonlyMap<WorkspaceId, number> {
-	const sessions = useMemo(() => [...waiting.keys()].map((session) => ({ workspace: session })), [waiting]);
-	const places = useHeldEach(Workspace, sessions, INFO);
-	return useMemo(() => {
-		const counts = new Map<WorkspaceId, number>();
-		for (const place of places) {
-			const parent = place.kind === "ready" ? place.held.data.info.parent : null;
-			if (parent !== null) counts.set(parent, (counts.get(parent) ?? 0) + 1);
-		}
-		return counts;
-	}, [places]);
-}
-
-const INFO = ["info"] as const;
-
 /** One coordinated workspace. */
 function PlaceRow({
 	row,
@@ -196,23 +142,10 @@ function PlaceRow({
 	);
 }
 
-const SESSIONS = ["children", "activity"] as const;
-
 /** How many of a workspace's threads work now; nothing while none does. */
 function Working({ workspace }: { readonly workspace: WorkspaceId }) {
 	const { t } = useMessages(messages);
-	const hold = useWorkspace(workspace, SESSIONS);
-	if (hold.kind !== "ready") return null;
-	const { children, activity } = hold.held.data;
-	// The coordinator's own session, which its summary names, is no thread.
-	const own = activity.summary?.session;
-	const working = children.rows.filter(
-		(row) =>
-			row.kind === SessionWorkspace.name &&
-			row.presence.kind === "present" &&
-			row.presence.attention === "working" &&
-			sessionOf(row.workspace) !== own,
-	).length;
+	const working = useWorkingThreadCount(workspace);
 	return working === 0 ? null : (
 		<span className={styles.works} data-coordinator-works={working}>
 			<StatusMark reason={undefined} status="working" /> {t("workCount", working)}

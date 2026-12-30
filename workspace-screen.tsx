@@ -4,7 +4,7 @@
 // Settings face of the workspace or of a thing in it shows in the app too, under its way back.
 
 import { Button, IconButton, Tabs } from "@earendil-works/elanor-react";
-import { idOf, type SessionId, type ThingId, type ViewId, type WorkspaceId } from "@earendil-works/pi-roam/v1";
+import type { SessionId, ThingId, ViewId, WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { SessionView } from "@earendil-works/pi-roam/v1/transcript";
 import {
 	Apps,
@@ -41,6 +41,7 @@ import type { AvatarState } from "./avatars/state.ts";
 import { WorkspaceAvatar } from "./avatars/workspace-avatar.tsx";
 import { CoordinatorApp, type CoordinatorId, CoordinatorKind } from "./contract.ts";
 import { CoordinatorSidePane, type OpenSidePart, type SidePart } from "./coordinator-side.tsx";
+import { coordinatorIdOf } from "./coordinators.ts";
 import { CornerAvatar, useMarkCoordinatorScreen } from "./corner-avatar.tsx";
 import "./hide-acks.css";
 import { useHideCoordinatorAcks } from "./hide-acks.ts";
@@ -65,10 +66,7 @@ export type WorkspaceScreenProps = {
 export function WorkspaceScreen(props: WorkspaceScreenProps) {
 	const { workspace, route, target } = props;
 	const things = useThings(workspace, OWN);
-	const coordinator =
-		things.kind === "ready"
-			? things.rows.map((row) => idOf(CoordinatorKind, row)).find((id) => id !== undefined)
-			: undefined;
+	const coordinator = things.kind === "ready" ? coordinatorIdOf(things.rows) : undefined;
 	const hold = useThing(CoordinatorKind, workspace, coordinator, COORDINATOR_READ);
 	if (route.value.kind === "settings")
 		return (

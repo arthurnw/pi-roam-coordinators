@@ -1,25 +1,17 @@
 // Renders a coordinated workspace's configured avatar (from CoordinatorExtras), falling back to CallSplitIcon
 // when no avatar is set or while loading. Used in Coordinator home rows, title bars, and `anw.rail` rows.
 
-import { idOf, type WorkspaceId } from "@earendil-works/pi-roam/v1";
-import { CallSplitIcon, useHeld, useThings } from "@earendil-works/pi-roam/v1/web";
+import type { WorkspaceId } from "@earendil-works/pi-roam/v1";
+import { CallSplitIcon, useHeld } from "@earendil-works/pi-roam/v1/web";
 import type { RailRowContext } from "anw-rail/contract.web";
-import { CoordinatorExtras, type CoordinatorId, CoordinatorKind } from "../contract.ts";
+import { CoordinatorExtras, type CoordinatorId } from "../contract.ts";
+import { useWorkspaceCoordinator } from "../coordinators.ts";
 import { useThreadsAvatarState, useWorkspaceAvatarState } from "../threads-held.ts";
 import type { Waiting } from "../waiting.ts";
 import { CoordinatorAvatar } from "./coordinator-avatar.tsx";
 import type { AvatarState } from "./state.ts";
 
-const OWN = { kind: CoordinatorKind, from: "here" } as const;
 const EXTRAS = ["extras"] as const;
-
-/** Finds the Coordinator thing id directly under `workspace`, or undefined while loading / absent. */
-function useWorkspaceCoordinator(workspace: WorkspaceId): CoordinatorId | undefined {
-	const things = useThings(workspace, OWN);
-	return things.kind === "ready"
-		? things.rows.map((row) => idOf(CoordinatorKind, row)).find((id) => id !== undefined)
-		: undefined;
-}
 
 /** Reads the configured avatar string for a Coordinator, or null while loading / unset. */
 function useCoordinatorAvatar(coordinator: CoordinatorId | undefined): string | null {

@@ -6,7 +6,6 @@ import path from "node:path";
 import {
 	type Admission,
 	allow,
-	type defineFacet,
 	deny,
 	type FacetHost,
 	type PiRoamPrincipal,
@@ -155,6 +154,3 @@ export function serveExtras(host: FacetHost<PiRoamPrincipal>): void {
 		},
 	);
 }
-
-// Keep unused import check satisfied if defineFacet isn't needed directly here.
-export type _ExtrasFacet = typeof defineFacet;

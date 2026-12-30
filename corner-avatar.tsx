@@ -1,20 +1,20 @@
 // Floating corner avatar anchored to the active session's transcript pane: pointer-tracking eyes, click-through, fades when pointer is over it.
 
-import { idOf, type SessionId, type WorkspaceId } from "@earendil-works/pi-roam/v1";
+import type { SessionId, WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
-import { useHeld, useNarrowViewport, useThings, useWorkspace } from "@earendil-works/pi-roam/v1/web";
+import { useHeld, useNarrowViewport, useWorkspace } from "@earendil-works/pi-roam/v1/web";
 import { useModalRouteView, useRoute } from "@earendil-works/pi-roam/v1/web/kit";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { CoordinatorAvatar } from "./avatars/coordinator-avatar.tsx";
 import type { AvatarState } from "./avatars/state.ts";
-import { CoordinatorApp, CoordinatorExtras, type CoordinatorId, CoordinatorKind } from "./contract.ts";
+import { CoordinatorApp, CoordinatorExtras, type CoordinatorId } from "./contract.ts";
+import { useWorkspaceCoordinator } from "./coordinators.ts";
 import { useWorkspaceAvatarState } from "./threads-held.ts";
 import "./corner-avatar.css";
 
 const EXTRAS_MEMBERS = ["extras"] as const;
 const INFO = ["info"] as const;
-const OWN = { kind: CoordinatorKind, from: "here" } as const;
 
 let coordinatorScreens = 0;
 const screenListeners = new Set<() => void>();
@@ -191,12 +191,8 @@ function SessionWorkspaceCornerAvatar({
 }
 
 function ParentCornerAvatar({ parentId, session }: { readonly parentId: WorkspaceId; readonly session: SessionId }) {
-	const things = useThings(parentId, OWN);
 	const ws = useWorkspace(parentId, INFO);
-	const coordinator =
-		things.kind === "ready"
-			? things.rows.map((row) => idOf(CoordinatorKind, row)).find((id) => id !== undefined)
-			: undefined;
+	const coordinator = useWorkspaceCoordinator(parentId);
 	const state = useWorkspaceAvatarState(parentId, coordinator);
 	if (!coordinator) return null;
 	const name = ws.kind === "ready" && ws.held.data.info.present ? ws.held.data.info.name : "Coordinator";

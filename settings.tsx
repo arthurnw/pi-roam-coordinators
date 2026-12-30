@@ -26,6 +26,7 @@ import {
 	type CoordinatorId,
 	type CoordinatorKind,
 	type CornerPosition,
+	DEFAULT_WORKTREE_ROOT,
 	GOAL_MAX,
 	LIMIT_MAX,
 	type WorktreeMode,
@@ -140,7 +141,7 @@ function ExtrasSettings({ coordinator }: { readonly coordinator: CoordinatorId }
 		void overlap((ctx) =>
 			plain.update(
 				{
-					...(rootDraft !== undefined ? { worktreeRoot: rootDraft.trim() || "~/worktrees" } : {}),
+					...(rootDraft !== undefined ? { worktreeRoot: rootDraft.trim() || DEFAULT_WORKTREE_ROOT } : {}),
 					...(prefixDraft !== undefined ? { branchPrefix: prefixDraft.trim() } : {}),
 					...(hookDraft !== undefined ? { postCreateCommand: hookDraft.trim() } : {}),
 				},
@@ -180,7 +181,7 @@ function ExtrasSettings({ coordinator }: { readonly coordinator: CoordinatorId }
 						<Field.Label>Worktree directory</Field.Label>
 						<Input
 							onValueChange={setRootDraft}
-							placeholder="~/worktrees"
+							placeholder={DEFAULT_WORKTREE_ROOT}
 							value={rootDraft ?? extras.worktreeRoot}
 						/>
 						<Field.Description>

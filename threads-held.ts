@@ -12,8 +12,13 @@ import { type AvatarState, avatarStateFromCounts } from "./avatars/state.ts";
 import { type CoordinatorId, CoordinatorKind, type ThreadNote } from "./contract.ts";
 import { type Group, groupThreads, type Thread, type ThreadRow } from "./groups.ts";
 import type { NotReady } from "./hold-state.tsx";
-import type { CoordinatorHeld } from "./panel.tsx";
 import { useWaiting, type Waiting } from "./waiting.ts";
+
+/** What the app reads of the Coordinator. */
+export const COORDINATOR_READ = ["goal", "session", "threads"] as const;
+
+/** The Coordinator as the app holds it. */
+export type CoordinatorHeld = Held<typeof CoordinatorKind.contract, typeof COORDINATOR_READ>;
 
 /** The threads by group once there, else how their list stands. */
 export type ThreadsHeld =
