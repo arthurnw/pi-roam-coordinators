@@ -88,10 +88,19 @@ export function useHideCoordinatorAcks(ref: RefObject<HTMLDivElement | null>, se
 		const root = ref.current;
 		if (root === null || session === null || typeof MutationObserver === "undefined") return;
 		syncHiddenAckRows(root);
-		const observer = new MutationObserver(() => {
-			syncHiddenAckRows(root);
-		});
+		let frame: number | undefined;
+		const schedule = () => {
+			if (frame !== undefined) return;
+			frame = requestAnimationFrame(() => {
+				frame = undefined;
+				syncHiddenAckRows(root);
+			});
+		};
+		const observer = new MutationObserver(schedule);
 		observer.observe(root, { childList: true, subtree: true, characterData: true });
-		return () => observer.disconnect();
+		return () => {
+			observer.disconnect();
+			if (frame !== undefined) cancelAnimationFrame(frame);
+		};
 	}, [ref, session]);
 }

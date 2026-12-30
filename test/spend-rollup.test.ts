@@ -190,4 +190,23 @@ describe("rollupSpend", () => {
 			assert.ok(Math.abs(res.costs.total - 0.2) < 1e-9);
 		}
 	});
+
+	it("accepts pre-summed readyCosts holds from server-side disk reads alongside live SessionSpend holds", () => {
+		const summary = rollupSpend(sessions.slice(0, 2), [
+			{
+				kind: "ready",
+				spend: makeSpend([{ costs: { input: 0.1, output: 0.2, cacheRead: 0.05, cacheWrite: 0.01, total: 0.36 } }]),
+			},
+			{
+				kind: "readyCosts",
+				costs: { input: 0.4, output: 0.6, cacheRead: 0.1, cacheWrite: 0.02, total: 1.12 },
+			},
+		]);
+
+		assert.equal(summary.readyCount, 2);
+		assert.equal(summary.loadingCount, 0);
+		assert.equal(summary.rows[0]?.session, sessions[1]?.session);
+		assert.equal(summary.rows[1]?.session, sessions[0]?.session);
+		assert.ok(Math.abs(summary.costs.total - 1.48) < 1e-9);
+	});
 });

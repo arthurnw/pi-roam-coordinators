@@ -324,7 +324,14 @@ export const ArchivedSpendData = obj({
 });
 export type ArchivedSpendData = Static<typeof ArchivedSpendData>;
 
-/** Live archived child-thread spend rollup (served by server.ts read-only from disk, read by spend.tsx). */
+/** One live child session's spend costs, read from disk on the server without waking its worker. */
+export const LiveSessionSpend = obj({
+	session: SessionId,
+	costs: SpendCosts,
+});
+export type LiveSessionSpend = Static<typeof LiveSessionSpend>;
+
+/** Live + archived child-thread spend rollup (served by server.ts read-only from disk, read by spend.tsx). */
 export const CoordinatorArchivedSpend = coordinatorPlugin.remote("archived-spend", {
 	version: 1,
 	params: { workspace: WorkspaceId },
@@ -332,6 +339,7 @@ export const CoordinatorArchivedSpend = coordinatorPlugin.remote("archived-spend
 	admission: obj({}),
 	state: {
 		archived: whileFollowed(ArchivedSpendData),
+		live: whileFollowed(arr(LiveSessionSpend)),
 	},
 	methods: {},
 });

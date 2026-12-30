@@ -11,11 +11,17 @@ import {
 	deny,
 	type FacetHost,
 	type PiRoamPrincipal,
+	type SessionId,
 	type Watchable,
 	Workspace,
 } from "@earendil-works/pi-roam/v1";
 import { ServerRuntime } from "@earendil-works/pi-roam/v1/server";
-import { type ArchivedSpendData, CoordinatorArchivedSpend, type SpendCosts } from "./contract.ts";
+import {
+	type ArchivedSpendData,
+	CoordinatorArchivedSpend,
+	type LiveSessionSpend,
+	type SpendCosts,
+} from "./contract.ts";
 import { messages } from "./messages.ts";
 
 const SESSION_KIND = "pi.sessions.session";
@@ -164,6 +170,26 @@ export class ArchivedSpendReader {
 		this.#dataDir = dataDir;
 	}
 
+	forSession(sessionId: string): SpendCosts {
+		const dbPath = path.join(this.#dataDir, "workers", sessionId, "store.sqlite");
+		const stamp = readFileStamp(dbPath);
+		if (stamp === null) {
+			this.#workerCache.delete(sessionId);
+			return ZERO_COSTS;
+		}
+		const cached = this.#workerCache.get(sessionId);
+		if (cached !== undefined && sameStamp(cached.stamp, stamp)) {
+			return cached.costs;
+		}
+		const costs = readWorkerUsageCosts(dbPath);
+		this.#workerCache.set(sessionId, { stamp, costs });
+		return costs;
+	}
+
+	forLiveSessions(sessionIds: readonly SessionId[]): LiveSessionSpend[] {
+		return sessionIds.map((session) => ({ session, costs: this.forSession(session) }));
+	}
+
 	forWorkspace(workspace: string): ArchivedSpendData {
 		const serverDbPath = path.join(this.#dataDir, "server", "store.sqlite");
 		const archivedIds = readArchivedChildSessions(serverDbPath, workspace);
@@ -178,22 +204,7 @@ export class ArchivedSpendReader {
 		let total = 0;
 
 		for (const sessionId of archivedIds) {
-			const dbPath = path.join(this.#dataDir, "workers", sessionId, "store.sqlite");
-			const stamp = readFileStamp(dbPath);
-			if (stamp === null) {
-				this.#workerCache.delete(sessionId);
-				continue;
-			}
-
-			let costs: SpendCosts;
-			const cached = this.#workerCache.get(sessionId);
-			if (cached !== undefined && sameStamp(cached.stamp, stamp)) {
-				costs = cached.costs;
-			} else {
-				costs = readWorkerUsageCosts(dbPath);
-				this.#workerCache.set(sessionId, { stamp, costs });
-			}
-
+			const costs = this.forSession(sessionId);
 			input += costs.input;
 			output += costs.output;
 			cacheRead += costs.cacheRead;
@@ -229,15 +240,33 @@ export function serveArchivedSpend(host: FacetHost<PiRoamPrincipal>): void {
 		CoordinatorArchivedSpend,
 		({ workspace }, _principal, _admitted, objSelf) => {
 			const runtime = objSelf.registry(ServerRuntime);
-			// Recompute only when the set of live child IDs changes (archive/restore/add/remove), not on chat turns.
-			const liveKey = objSelf.derive([objSelf.get(Workspace, { workspace }).children], ([{ rows }]) =>
+			const children = objSelf.get(Workspace, { workspace }).children;
+			// Recompute archived spend only when the set of live child IDs changes (archive/restore/add/remove).
+			const archivedKey = objSelf.derive([children], ([{ rows }]) =>
 				rows
 					.flatMap((row) => (row.presence.kind === "present" ? [row.workspace] : []))
 					.sort()
 					.join(" "),
 			);
+			// Recompute live per-session spend when any visible child session is added, removed, or has activity.
+			// Cached by (mtimeMs, size) per worker DB/WAL so only changed sessions are re-read and no workers wake.
+			const liveKey = objSelf.derive([children], ([{ rows }]) =>
+				rows
+					.flatMap((row) =>
+						row.kind === SESSION_KIND && row.presence.kind === "present"
+							? [`${row.workspace}\t${row.presence.touchedAt}\t${row.presence.attention}`]
+							: [],
+					)
+					.sort()
+					.join("\n"),
+			);
 			return {
-				archived: objSelf.derive([liveKey], () => getReader(runtime.value.dataDir).forWorkspace(workspace)),
+				archived: objSelf.derive([archivedKey], () => getReader(runtime.value.dataDir).forWorkspace(workspace)),
+				live: objSelf.derive([liveKey], ([key]) => {
+					if (key === "") return [];
+					const ids = key.split("\n").map((line) => line.split("\t")[0] as SessionId);
+					return getReader(runtime.value.dataDir).forLiveSessions(ids);
+				}),
 			};
 		},
 		{

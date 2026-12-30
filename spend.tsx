@@ -1,23 +1,31 @@
 // Quiet total spend trigger in the Coordinator workspace title bar and its breakdown popover:
-// rolls up `SessionSpend` across the coordinator's own session + active/resolved child threads + archived child threads.
+// rolls up spend across the coordinator's own session + active/resolved child threads + archived child threads.
+// Child thread spend is read on the server from disk (via `CoordinatorArchivedSpend`) so opening a Coordinator
+// never wakes idle/resolved child thread workers; only the already-open coordinator session holds `SessionSpend`.
 
 import { Skeleton } from "@earendil-works/elanor-react";
 import type { SessionId, WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { SessionSpend } from "@earendil-works/pi-roam/v1/sessions";
-import { Popover, useHeld, useHeldEach, useLinks, useMessages, usePopup } from "@earendil-works/pi-roam/v1/web";
+import { Popover, useHeld, useLinks, useMessages, usePopup } from "@earendil-works/pi-roam/v1/web";
 import { useMemo } from "react";
-import { CoordinatorArchivedSpend } from "./contract.ts";
+import { CoordinatorArchivedSpend, type SpendCosts } from "./contract.ts";
 import { GROUPS } from "./groups.ts";
 import { costFigure, messages } from "./messages.ts";
 import styles from "./spend.module.css";
-import { type ArchivedHoldState, rollupSpend, type SpendHoldState, type SpendSession } from "./spend-rollup.ts";
+import {
+	type ArchivedHoldState,
+	NO_COSTS,
+	rollupSpend,
+	type SpendHoldState,
+	type SpendSession,
+} from "./spend-rollup.ts";
 import type { ThreadsHeld } from "./threads-held.ts";
 
-/** What the spend rollup reads of each session's `SessionSpend`. */
+/** What the spend rollup reads of the coordinator's own `SessionSpend`. */
 const SPEND_READ = ["spend"] as const;
 
-/** What the spend rollup reads of `CoordinatorArchivedSpend`. */
-const ARCHIVED_SPEND_READ = ["archived"] as const;
+/** What the spend rollup reads of `CoordinatorArchivedSpend` (both live child sessions and archived total). */
+const WORKSPACE_SPEND_READ = ["archived", "live"] as const;
 
 type PartKey = "input" | "output" | "read" | "written";
 
@@ -65,27 +73,50 @@ export function CoordinatorSpend({
 		return list;
 	}, [own, threads, t]);
 
-	const params = useMemo(() => sessions.map(({ session }) => ({ session })), [sessions]);
-	const holds = useHeldEach(SessionSpend, params, SPEND_READ);
-	const archivedHold = useHeld(CoordinatorArchivedSpend, { workspace }, ARCHIVED_SPEND_READ);
+	// Only hold `SessionSpend` for the coordinator's own session (already mounted in the Chat pane).
+	// All child thread spend (live + archived) comes from the single server-side `CoordinatorArchivedSpend` hold
+	// so opening a coordinator with dozens of child threads never wakes idle/resolved worker processes.
+	const ownHold = useHeld(SessionSpend, own === null ? undefined : { session: own }, SPEND_READ);
+	const workspaceSpendHold = useHeld(CoordinatorArchivedSpend, { workspace }, WORKSPACE_SPEND_READ);
 
 	const summary = useMemo(() => {
-		const states: SpendHoldState[] = holds.map((hold) => {
-			if (hold.kind === "ready") return { kind: "ready", spend: hold.held.data.spend };
-			if (hold.kind === "loading") return { kind: "loading" };
-			if (hold.kind === "unavailable") return { kind: "unavailable" };
+		const liveCosts = new Map<SessionId, SpendCosts>();
+		if (workspaceSpendHold.kind === "ready") {
+			for (const entry of workspaceSpendHold.held.data.live) {
+				liveCosts.set(entry.session, entry.costs);
+			}
+		}
+
+		const states: SpendHoldState[] = sessions.map((item) => {
+			if (item.isCoordinator) {
+				if (ownHold.kind === "ready" && ownHold.held.data.spend !== null) {
+					return { kind: "ready", spend: ownHold.held.data.spend };
+				}
+				const diskCosts = liveCosts.get(item.session);
+				if (diskCosts !== undefined) return { kind: "readyCosts", costs: diskCosts };
+				if (ownHold.kind === "loading") return { kind: "loading" };
+				if (ownHold.kind === "unavailable") return { kind: "unavailable" };
+				if (ownHold.kind === "failed") return { kind: "failed" };
+				return { kind: "loading" };
+			}
+			if (workspaceSpendHold.kind === "ready") {
+				return { kind: "readyCosts", costs: liveCosts.get(item.session) ?? NO_COSTS };
+			}
+			if (workspaceSpendHold.kind === "loading") return { kind: "loading" };
+			if (workspaceSpendHold.kind === "unavailable") return { kind: "unavailable" };
 			return { kind: "failed" };
 		});
+
 		const archivedState: ArchivedHoldState =
-			archivedHold.kind === "ready"
-				? { kind: "ready", archived: archivedHold.held.data.archived }
-				: archivedHold.kind === "loading"
+			workspaceSpendHold.kind === "ready"
+				? { kind: "ready", archived: workspaceSpendHold.held.data.archived }
+				: workspaceSpendHold.kind === "loading"
 					? { kind: "loading" }
-					: archivedHold.kind === "unavailable"
+					: workspaceSpendHold.kind === "unavailable"
 						? { kind: "unavailable" }
 						: { kind: "failed" };
 		return rollupSpend(sessions, states, archivedState);
-	}, [sessions, holds, archivedHold]);
+	}, [sessions, ownHold, workspaceSpendHold]);
 
 	if (sessions.length === 0 && summary.archived === null) return null;
 

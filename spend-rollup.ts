@@ -23,12 +23,13 @@ export type SpendSession = {
 	readonly resolved: boolean;
 };
 
-/** The state of one `SessionSpend` hold, decoupled from React hooks for pure testing. */
+/** The state of one session's spend hold, decoupled from React hooks for pure testing. */
 export type SpendHoldState =
 	| { readonly kind: "loading" }
 	| { readonly kind: "unavailable" }
 	| { readonly kind: "failed" }
-	| { readonly kind: "ready"; readonly spend: Spend | null };
+	| { readonly kind: "ready"; readonly spend: Spend | null }
+	| { readonly kind: "readyCosts"; readonly costs: Costs };
 
 /** Summed spend across all archived child threads of a coordinator, read from disk on the server. */
 export type ArchivedSpend = {
@@ -106,6 +107,16 @@ export function rollupSpend(
 		if (hold.kind === "unavailable" || hold.kind === "failed") {
 			unavailableCount += 1;
 			return { ...session, state: hold.kind, costs: NO_COSTS };
+		}
+		if (hold.kind === "readyCosts") {
+			const { costs } = hold;
+			input += costs.input;
+			output += costs.output;
+			cacheRead += costs.cacheRead;
+			cacheWrite += costs.cacheWrite;
+			total += costs.total;
+			readyCount += 1;
+			return { ...session, state: "ready", costs };
 		}
 		if (hold.spend === null) {
 			loadingCount += 1;

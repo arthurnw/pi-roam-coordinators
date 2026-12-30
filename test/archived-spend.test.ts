@@ -282,5 +282,13 @@ describe("ArchivedSpendReader", () => {
 		// Workspace with no archived children returns zero.
 		const empty = reader.forWorkspace("coord-empty");
 		assert.deepEqual(empty, { count: 0, costs: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } });
+
+		// Live session spend reads per-session costs without touching server/store.sqlite and reuses the worker cache.
+		const live = reader.forLiveSessions(["arch-1", "arch-missing"] as never);
+		assert.equal(live.length, 2);
+		assert.equal(live[0]!.session, "arch-1");
+		assert.ok(Math.abs(live[0]!.costs.total - 3.6) < 1e-9);
+		assert.equal(live[1]!.session, "arch-missing");
+		assert.deepEqual(live[1]!.costs, { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 });
 	});
 });
