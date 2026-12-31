@@ -163,9 +163,15 @@ export function PanelTabs({
 	};
 	return (
 		<div className={styles.tabs}>
-			<Tabs.List>
+			<Tabs.List className={styles.tabList}>
 				{tabs.map((tab) => (
-					<Tabs.Tab data-coordinator-tab={tab} key={tab} onClick={() => openTab(tab)} value={tab}>
+					<Tabs.Tab
+						className={styles.tab}
+						data-coordinator-tab={tab}
+						key={tab}
+						onClick={() => openTab(tab)}
+						value={tab}
+					>
 						{t(tab)}
 						{tab === "threads" && waiting > 0 ? (
 							<span
@@ -179,7 +185,6 @@ export function PanelTabs({
 						) : null}
 					</Tabs.Tab>
 				))}
-				<Tabs.Indicator />
 			</Tabs.List>
 			{!starts ? null : narrow ? (
 				<IconButton

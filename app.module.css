@@ -142,16 +142,90 @@ a.goal:hover {
 		color-mix(in srgb, var(--semantic-color-border-secondary) 45%, transparent);
 }
 
-.tabs > :first-child {
+.tabs .tabList {
 	flex: 1;
 	min-inline-size: 0;
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	margin-inline: -2px;
+	padding-block: var(--semantic-dimension-space-padding-x-small);
+	padding-inline: 2px;
 	overflow-x: auto;
 	scrollbar-width: none;
 	border: 0;
 }
 
-.tabs > :first-child::-webkit-scrollbar {
+.tabs .tabList::-webkit-scrollbar {
 	display: none;
+}
+
+.tabs .tab {
+	--tab-pad-inline: 0.625rem;
+	flex: none;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-inline-size: 0;
+	min-block-size: var(--semantic-dimension-size-medium);
+	padding-block: var(--semantic-dimension-space-padding-xx-small);
+	padding-inline: var(--tab-pad-inline);
+	border-radius: var(--semantic-dimension-radius-small);
+	background: transparent;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-primary);
+	white-space: nowrap;
+	transition:
+		background-color var(--semantic-transition-feedback-duration, 100ms) ease,
+		color var(--semantic-transition-feedback-duration, 100ms) ease;
+}
+
+.tabs .tab::after,
+.tabs .tab:hover:not([data-disabled], [data-active])::after {
+	display: none;
+	content: none;
+}
+
+@media (hover: hover) {
+	.tabs .tab:hover:not([data-disabled], [data-active], [aria-selected="true"]) {
+		background: var(--semantic-color-background-fill-ghost-neutral-hover);
+		color: var(--semantic-color-text-primary);
+	}
+}
+
+.tabs .tab:active:not([data-disabled]),
+.tabs .tab[data-active],
+.tabs .tab[aria-selected="true"] {
+	background: var(--semantic-color-background-fill-ghost-neutral-active);
+	color: var(--semantic-color-text-primary);
+}
+
+.tabs .tab[data-active],
+.tabs .tab[aria-selected="true"] {
+	font-weight: 500;
+}
+
+.tabs .tab:focus-visible {
+	margin-inline: 0;
+	padding-inline: var(--tab-pad-inline);
+	border-radius: var(--semantic-dimension-radius-small);
+	outline: var(--semantic-dimension-border-width-focus-halo) solid var(--semantic-color-focus-halo);
+	outline-offset: 0;
+}
+
+@media (width < 48rem), (pointer: coarse) {
+	.tabs .tab {
+		--tab-pad-inline: 0.75rem;
+		min-block-size: 2.25rem;
+	}
+}
+
+@media (forced-colors: active) {
+	.tabs .tab[data-active],
+	.tabs .tab[aria-selected="true"] {
+		outline: 1px solid Highlight;
+		outline-offset: -1px;
+	}
 }
 
 .badge {
