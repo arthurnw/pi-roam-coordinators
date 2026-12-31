@@ -5,7 +5,12 @@ import { Project } from "@earendil-works/pi-roam/v1/coding";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import type { RailRowContext } from "anw-rail/contract.web";
 import { CoordinatedWorkspace } from "../contract.ts";
-import { canPromoteToCoordinator, hiddenCoordinatorChildren } from "../rail-rules.ts";
+import {
+	canOpenCoordinatorChatInCoding,
+	canPromoteToCoordinator,
+	coordinatorOwnSession,
+	hiddenCoordinatorChildren,
+} from "../rail-rules.ts";
 
 function row(overrides: Partial<RailRowContext>): RailRowContext {
 	return {
@@ -55,6 +60,48 @@ describe("coordinator rail rules", () => {
 				}),
 			),
 			[],
+		);
+	});
+
+	it("offers Open chat in Coding only for CoordinatedWorkspace rows with an ownSession", () => {
+		const own = "ws-own" as WorkspaceId;
+		const coordWithOwn = row({
+			workspace: "ws-coord" as WorkspaceId,
+			workspaceKind: CoordinatedWorkspace.name,
+			summary: { session: own },
+		});
+		assert.equal(coordinatorOwnSession(coordWithOwn), own);
+		assert.equal(canOpenCoordinatorChatInCoding(coordWithOwn), true);
+
+		assert.equal(
+			canOpenCoordinatorChatInCoding(
+				row({
+					workspace: "ws-coord" as WorkspaceId,
+					workspaceKind: CoordinatedWorkspace.name,
+					summary: { session: "" },
+				}),
+			),
+			false,
+		);
+		assert.equal(
+			canOpenCoordinatorChatInCoding(
+				row({
+					workspace: "ws-coord" as WorkspaceId,
+					workspaceKind: CoordinatedWorkspace.name,
+					summary: null,
+				}),
+			),
+			false,
+		);
+		assert.equal(
+			canOpenCoordinatorChatInCoding(
+				row({
+					workspace: "ws-session" as WorkspaceId,
+					workspaceKind: SessionWorkspace.name,
+					summary: { session: own },
+				}),
+			),
+			false,
 		);
 	});
 

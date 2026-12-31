@@ -3,10 +3,12 @@
 // its `anw.rail` mode and row customizations, how reports and the agents' tools look in a transcript, and its texts.
 
 import { defineFacet, sessionOf, Translations, Workspace, type WorkspaceId } from "@earendil-works/pi-roam/v1";
+import { CodingApp } from "@earendil-works/pi-roam/v1/coding";
 import {
 	appView,
 	CallSplitIcon,
 	CheckRow,
+	CodeIcon,
 	type Links,
 	PluginTexts,
 	pageHold,
@@ -37,7 +39,12 @@ import { CoordinatorTile } from "./home-tile.tsx";
 import { CoordinatorMake } from "./make.tsx";
 import { messages } from "./messages.ts";
 import { coordinatorPlugin } from "./plugin.ts";
-import { canPromoteToCoordinator, hiddenCoordinatorChildren } from "./rail-rules.ts";
+import {
+	canOpenCoordinatorChatInCoding,
+	canPromoteToCoordinator,
+	coordinatorOwnSession,
+	hiddenCoordinatorChildren,
+} from "./rail-rules.ts";
 import { ReportBody } from "./report-entry.tsx";
 import { appRoute, SETTINGS } from "./route.ts";
 import { CoordinatorSettings, SETTINGS_READ } from "./settings.tsx";
@@ -159,6 +166,20 @@ export default defineFacet((_host, self) => {
 			autoExpandActive: false,
 			hiddenChildren: hiddenCoordinatorChildren,
 			rowClass: "coord-rail-tree-row",
+			actions: [
+				{
+					id: coordinatorPlugin.id("open-chat-in-coding"),
+					title: messages.message("openChatInCoding"),
+					icon: CodeIcon,
+					order: 20,
+					appliesTo: canOpenCoordinatorChatInCoding,
+					run: async (row, _ctx, links) => {
+						const own = coordinatorOwnSession(row);
+						if (own === undefined) return;
+						links.open({ kind: "workspace", workspace: own }, { kind: "app", app: CodingApp });
+					},
+				},
+			],
 		},
 	]);
 	self.contribute(RailRowActions, [
