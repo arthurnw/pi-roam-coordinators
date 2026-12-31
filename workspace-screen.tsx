@@ -36,7 +36,7 @@ import {
 	type SessionSide,
 	SessionSideProvider,
 } from "@earendil-works/pi-roam/v1/web/transcript";
-import { useCallback, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import styles from "./app.module.css";
 import type { AvatarState } from "./avatars/state.ts";
 import { WorkspaceAvatar } from "./avatars/workspace-avatar.tsx";
@@ -48,6 +48,7 @@ import { FILES_PART, useFilesPart } from "./files-tab.tsx";
 import "./hide-acks.css";
 import { useHideCoordinatorAcks } from "./hide-acks.ts";
 import { HoldState } from "./hold-state.tsx";
+import { type ArrivalStatus, lastViewStore, stepLastView } from "./last-view.ts";
 import { messages } from "./messages.ts";
 import { COORDINATOR_READ, type CoordinatorHeld, Panel, PanelTabs, type TabName } from "./panel.tsx";
 import { type AppRoute, appRoute, CHAT, type Focus, type Route, type Shown, shownAt } from "./route.ts";
@@ -102,6 +103,39 @@ function Ready({
 	const links = useLinks();
 	const area = useId();
 	const parts = useRegistry(SessionParts);
+	const isBareDefault = focus.kind === "here" && route.value.kind === "chat" && route.inner.length === 0;
+	const arrivalRef = useRef<{ readonly workspace: WorkspaceId; readonly status: ArrivalStatus }>({
+		workspace,
+		status: "pending",
+	});
+	if (arrivalRef.current.workspace !== workspace) {
+		arrivalRef.current = { workspace, status: "pending" };
+	}
+	const partsReady = parts !== undefined;
+	const threadsReady = threads.kind !== "loading";
+	useEffect(() => {
+		const step = stepLastView({
+			status: arrivalRef.current.status,
+			workspace,
+			isBareDefault,
+			shown,
+			availability: {
+				partsReady,
+				hasScratchpad,
+				hasFiles,
+				threadsReady,
+				hasThread: (session) => hasActiveThread(threads, session),
+			},
+			store: lastViewStore,
+		});
+		arrivalRef.current = { workspace, status: step.nextStatus };
+		if (step.navigate === undefined) return;
+		if (step.navigate.kind === "tab") {
+			route.replace(step.navigate.route);
+		} else {
+			links.replace({ kind: "workspace", workspace: step.navigate.session });
+		}
+	}, [workspace, isBareDefault, shown, partsReady, hasScratchpad, hasFiles, threadsReady, threads, route, links]);
 	const [openSide, setOpenSide] = useState<OpenSidePart | null>(null);
 	const filesScope = `${workspace}/${own ?? ""}`;
 	const [filesState, setFilesState] = useState<{ readonly scope: string; readonly piece: readonly string[] }>({
@@ -284,6 +318,15 @@ function Ready({
 			</div>
 		</SessionSideProvider>
 	);
+}
+
+/** Whether `session` is currently an active (non-archived) child thread in `threads`. */
+function hasActiveThread(threads: ThreadsHeld, session: SessionId): boolean {
+	if (threads.kind !== "ready") return false;
+	for (const group of threads.groups.values()) {
+		if (group.some((thread) => thread.session === session)) return true;
+	}
+	return false;
 }
 
 /** Stable key of `shown`, used to close an opened coordinator side pane when the user navigates elsewhere. */

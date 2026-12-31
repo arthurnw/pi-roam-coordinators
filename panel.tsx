@@ -25,6 +25,7 @@ import { type ReactNode, useMemo } from "react";
 import styles from "./app.module.css";
 import { ContextTab } from "./context.tsx";
 import { FilesTab, useFilesPart } from "./files-tab.tsx";
+import { lastViewStore } from "./last-view.ts";
 import { useMayMakeIn } from "./makes.ts";
 import { messages } from "./messages.ts";
 import { Overview } from "./overview.tsx";
@@ -156,11 +157,15 @@ export function PanelTabs({
 	const starts = useMayMakeIn(workspace, SessionWorkspace);
 	const open = (route: AppRoute) =>
 		links.open({ kind: "workspace", workspace }, { kind: "piece", piece: appRoute.format(route) });
+	const openTab = (tab: TabName) => {
+		lastViewStore.set(workspace, { kind: tab });
+		open({ kind: tab });
+	};
 	return (
 		<div className={styles.tabs}>
 			<Tabs.List>
 				{tabs.map((tab) => (
-					<Tabs.Tab data-coordinator-tab={tab} key={tab} onClick={() => open({ kind: tab })} value={tab}>
+					<Tabs.Tab data-coordinator-tab={tab} key={tab} onClick={() => openTab(tab)} value={tab}>
 						{t(tab)}
 						{tab === "threads" && waiting > 0 ? (
 							<span
