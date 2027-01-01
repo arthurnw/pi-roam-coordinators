@@ -1,5 +1,29 @@
 /* Floating 96px corner avatar overlay for coordinator panes + avatar picker grid in Settings. Elanor tokens only. */
 
+:root {
+	--coord-seg-track-bg: color-mix(in srgb, var(--semantic-color-text-primary, #1b1b18) 5.5%, transparent);
+	--coord-seg-active-bg: var(--semantic-color-background-surface, #ffffff);
+	--coord-seg-active-shadow:
+		0 0 0 1px color-mix(in srgb, var(--semantic-color-text-primary, #1b1b18) 7%, transparent), 0 1px 2px
+		color-mix(in srgb, var(--semantic-color-text-primary, #1b1b18) 6%, transparent);
+}
+
+:root[data-color-scheme="dark"] {
+	--coord-seg-track-bg: color-mix(in srgb, var(--semantic-color-text-primary, #f4f4f1) 4.8%, transparent);
+	--coord-seg-active-bg: color-mix(in srgb, var(--semantic-color-text-primary, #f4f4f1) 12%, transparent);
+	--coord-seg-active-shadow: inset 0 0.5px 0
+		color-mix(in srgb, var(--semantic-color-text-primary, #f4f4f1) 14%, transparent);
+}
+
+@media (prefers-color-scheme: dark) {
+	:root:not([data-color-scheme="light"]) {
+		--coord-seg-track-bg: color-mix(in srgb, var(--semantic-color-text-primary, #f4f4f1) 4.8%, transparent);
+		--coord-seg-active-bg: color-mix(in srgb, var(--semantic-color-text-primary, #f4f4f1) 12%, transparent);
+		--coord-seg-active-shadow: inset 0 0.5px 0
+			color-mix(in srgb, var(--semantic-color-text-primary, #f4f4f1) 14%, transparent);
+	}
+}
+
 .coord-corner-avatar {
 	position: absolute;
 	/* Anchored inside the session transcript's positioned .list pane, below chrome headers, drawers, sheets, popovers, and modals. */
@@ -160,6 +184,67 @@
 	color: var(--semantic-color-text-on-primary-fill);
 }
 
+/* Soft tonal segmented switcher (e.g. corner avatar position) */
+.coord-segmented {
+	display: inline-flex;
+	align-items: center;
+	gap: 2px;
+	margin: 0;
+	padding: 3px;
+	border: none;
+	border-radius: 9px;
+	background: var(--coord-seg-track-bg);
+	box-sizing: border-box;
+	max-width: 100%;
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+
+.coord-segmented::-webkit-scrollbar {
+	display: none;
+}
+
+.coord-seg-btn {
+	appearance: none;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	padding: var(--semantic-dimension-space-control-padding-block-small)
+		var(--semantic-dimension-space-control-padding-inline-medium);
+	border: none;
+	border-radius: 6px;
+	background: transparent;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+	font-weight: 500;
+	white-space: nowrap;
+	cursor: pointer;
+	transition:
+		background-color var(--semantic-transition-feedback-duration, 100ms) ease,
+		color var(--semantic-transition-feedback-duration, 100ms) ease,
+		box-shadow var(--semantic-transition-feedback-duration, 100ms) ease;
+}
+
+@media (hover: hover) {
+	.coord-seg-btn:hover:not([data-active="true"]):not([aria-pressed="true"]) {
+		color: var(--semantic-color-text-primary);
+	}
+}
+
+.coord-seg-btn[data-active="true"],
+.coord-seg-btn[aria-pressed="true"] {
+	border: none;
+	background: var(--coord-seg-active-bg);
+	color: var(--semantic-color-text-primary);
+	font-weight: 600;
+	box-shadow: var(--coord-seg-active-shadow);
+}
+
+.coord-seg-btn:focus-visible {
+	outline: var(--semantic-dimension-border-width-focus-halo) solid var(--semantic-color-focus-halo);
+	outline-offset: 0;
+}
+
 @media (width < 48rem), (pointer: coarse) {
 	.coord-avatar-input {
 		min-block-size: 2.25rem;
@@ -167,7 +252,8 @@
 	}
 
 	.coord-avatar-btn,
-	.coord-avatar-tile {
+	.coord-avatar-tile,
+	.coord-seg-btn {
 		min-block-size: 2.25rem;
 	}
 }

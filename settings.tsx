@@ -294,18 +294,23 @@ function ExtrasSettings({ coordinator }: { readonly coordinator: CoordinatorId }
 
 			<Field.Root>
 				<Field.Label>Corner avatar in pane</Field.Label>
-				<div className="coord-avatar-row">
-					{CORNER_POSITIONS.map((pos) => (
-						<button
-							className={extras.cornerAvatar === pos ? "coord-avatar-btn active" : "coord-avatar-btn"}
-							key={pos}
-							onClick={() => setCorner(pos)}
-							type="button"
-						>
-							{CORNER_LABELS[pos]}
-						</button>
-					))}
-				</div>
+				<fieldset aria-label="Corner avatar in pane" className="coord-segmented">
+					{CORNER_POSITIONS.map((pos) => {
+						const active = extras.cornerAvatar === pos;
+						return (
+							<button
+								aria-pressed={active}
+								className="coord-seg-btn"
+								data-active={active ? "true" : "false"}
+								key={pos}
+								onClick={() => setCorner(pos)}
+								type="button"
+							>
+								{CORNER_LABELS[pos]}
+							</button>
+						);
+					})}
+				</fieldset>
 			</Field.Root>
 		</Stack>
 	);
