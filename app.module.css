@@ -7,6 +7,11 @@
 	--coord-seg-active-shadow:
 		0 0 0 1px color-mix(in srgb, var(--semantic-color-text-primary, #1b1b18) 7%, transparent), 0 1px 2px
 		color-mix(in srgb, var(--semantic-color-text-primary, #1b1b18) 6%, transparent);
+
+	/* Soft tonal buttons */
+	--coord-btn-tonal-bg: color-mix(in srgb, var(--semantic-color-text-primary, #1b1b18) 5.5%, transparent);
+	--coord-btn-tonal-hover: color-mix(in srgb, var(--semantic-color-text-primary, #1b1b18) 9.5%, transparent);
+	--coord-btn-tonal-sheen: none;
 }
 
 :root[data-color-scheme="dark"] {
@@ -14,6 +19,10 @@
 	--coord-seg-active-bg: color-mix(in srgb, var(--semantic-color-text-primary, #f4f4f1) 12%, transparent);
 	--coord-seg-active-shadow: inset 0 0.5px 0
 		color-mix(in srgb, var(--semantic-color-text-primary, #f4f4f1) 14%, transparent);
+	--coord-btn-tonal-bg: color-mix(in srgb, var(--semantic-color-text-primary, #f4f4f1) 7.5%, transparent);
+	--coord-btn-tonal-hover: color-mix(in srgb, var(--semantic-color-text-primary, #f4f4f1) 12.5%, transparent);
+	--coord-btn-tonal-sheen: inset 0 0.5px 0
+		color-mix(in srgb, var(--semantic-color-text-primary, #f4f4f1) 11%, transparent);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -22,6 +31,10 @@
 		--coord-seg-active-bg: color-mix(in srgb, var(--semantic-color-text-primary, #f4f4f1) 12%, transparent);
 		--coord-seg-active-shadow: inset 0 0.5px 0
 			color-mix(in srgb, var(--semantic-color-text-primary, #f4f4f1) 14%, transparent);
+		--coord-btn-tonal-bg: color-mix(in srgb, var(--semantic-color-text-primary, #f4f4f1) 7.5%, transparent);
+		--coord-btn-tonal-hover: color-mix(in srgb, var(--semantic-color-text-primary, #f4f4f1) 12.5%, transparent);
+		--coord-btn-tonal-sheen: inset 0 0.5px 0
+			color-mix(in srgb, var(--semantic-color-text-primary, #f4f4f1) 11%, transparent);
 	}
 }
 
@@ -544,17 +557,23 @@ a.goal:hover {
 	gap: var(--semantic-dimension-space-gap-x-small);
 	padding: var(--semantic-dimension-space-padding-xxx-small) var(--semantic-dimension-space-padding-x-small);
 	margin-inline-start: calc(-1 * var(--semantic-dimension-space-padding-x-small));
-	border: 0;
+	border: none;
 	border-radius: var(--semantic-dimension-radius-small);
-	background: none;
+	background: transparent;
 	color: inherit;
 	font: inherit;
 	cursor: pointer;
-	transition: background var(--semantic-transition-feedback-duration, 100ms) ease;
+	transition:
+		background-color var(--semantic-transition-feedback-duration, 100ms) ease,
+		transform var(--semantic-transition-feedback-duration, 100ms) ease;
 }
 
 .fold:hover {
-	background: var(--semantic-color-background-fill-ghost-neutral-hover);
+	background: var(--coord-btn-tonal-bg);
+}
+
+.fold:active {
+	transform: scale(0.98);
 }
 
 .fold svg {

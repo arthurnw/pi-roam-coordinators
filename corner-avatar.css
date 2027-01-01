@@ -6,6 +6,11 @@
 	--coord-seg-active-shadow:
 		0 0 0 1px color-mix(in srgb, var(--semantic-color-text-primary, #1b1b18) 7%, transparent), 0 1px 2px
 		color-mix(in srgb, var(--semantic-color-text-primary, #1b1b18) 6%, transparent);
+
+	/* Soft tonal buttons */
+	--coord-btn-tonal-bg: color-mix(in srgb, var(--semantic-color-text-primary, #1b1b18) 5.5%, transparent);
+	--coord-btn-tonal-hover: color-mix(in srgb, var(--semantic-color-text-primary, #1b1b18) 9.5%, transparent);
+	--coord-btn-tonal-sheen: none;
 }
 
 :root[data-color-scheme="dark"] {
@@ -13,6 +18,10 @@
 	--coord-seg-active-bg: color-mix(in srgb, var(--semantic-color-text-primary, #f4f4f1) 12%, transparent);
 	--coord-seg-active-shadow: inset 0 0.5px 0
 		color-mix(in srgb, var(--semantic-color-text-primary, #f4f4f1) 14%, transparent);
+	--coord-btn-tonal-bg: color-mix(in srgb, var(--semantic-color-text-primary, #f4f4f1) 7.5%, transparent);
+	--coord-btn-tonal-hover: color-mix(in srgb, var(--semantic-color-text-primary, #f4f4f1) 12.5%, transparent);
+	--coord-btn-tonal-sheen: inset 0 0.5px 0
+		color-mix(in srgb, var(--semantic-color-text-primary, #f4f4f1) 11%, transparent);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -21,6 +30,10 @@
 		--coord-seg-active-bg: color-mix(in srgb, var(--semantic-color-text-primary, #f4f4f1) 12%, transparent);
 		--coord-seg-active-shadow: inset 0 0.5px 0
 			color-mix(in srgb, var(--semantic-color-text-primary, #f4f4f1) 14%, transparent);
+		--coord-btn-tonal-bg: color-mix(in srgb, var(--semantic-color-text-primary, #f4f4f1) 7.5%, transparent);
+		--coord-btn-tonal-hover: color-mix(in srgb, var(--semantic-color-text-primary, #f4f4f1) 12.5%, transparent);
+		--coord-btn-tonal-sheen: inset 0 0.5px 0
+			color-mix(in srgb, var(--semantic-color-text-primary, #f4f4f1) 11%, transparent);
 	}
 }
 
@@ -98,26 +111,27 @@
 	justify-content: center;
 	padding: var(--semantic-dimension-space-padding-x-small);
 	border-radius: var(--semantic-dimension-radius-medium);
-	border: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
-	background: transparent;
+	border: none;
+	background: var(--coord-btn-tonal-bg);
+	box-shadow: var(--coord-btn-tonal-sheen);
 	cursor: pointer;
 	transition:
-		background var(--semantic-transition-feedback-duration, 100ms) ease,
-		border-color var(--semantic-transition-feedback-duration, 100ms) ease;
+		background-color var(--semantic-transition-feedback-duration, 100ms) ease,
+		box-shadow var(--semantic-transition-feedback-duration, 100ms) ease,
+		transform var(--semantic-transition-feedback-duration, 100ms) ease;
 }
 
 .coord-avatar-tile:hover {
-	background: var(--semantic-color-background-fill-ghost-neutral-hover);
-	border-color: var(--semantic-color-border-primary);
+	background: var(--coord-btn-tonal-hover);
 }
 
 .coord-avatar-tile:active {
-	background: var(--semantic-color-background-fill-ghost-neutral-active);
+	transform: scale(0.98);
 }
 
 .coord-avatar-tile.selected {
-	border-color: var(--semantic-color-border-information);
 	background: var(--semantic-color-background-fill-ghost-information-active);
+	box-shadow: inset 0 0 0 1.5px var(--semantic-color-border-information);
 }
 
 .coord-avatar-tile:focus-visible,
@@ -159,29 +173,37 @@
 	padding: var(--semantic-dimension-space-control-padding-block-small)
 		var(--semantic-dimension-space-control-padding-inline-medium);
 	border-radius: var(--semantic-dimension-radius-small);
-	border: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
-	background: transparent;
+	border: none;
+	background: var(--coord-btn-tonal-bg);
+	box-shadow: var(--coord-btn-tonal-sheen);
 	color: var(--semantic-color-text-primary);
 	font: var(--semantic-typography-ui-secondary);
+	font-weight: 500;
 	cursor: pointer;
 	transition:
-		background var(--semantic-transition-feedback-duration, 100ms) ease,
-		border-color var(--semantic-transition-feedback-duration, 100ms) ease;
+		background-color var(--semantic-transition-feedback-duration, 100ms) ease,
+		opacity var(--semantic-transition-feedback-duration, 100ms) ease,
+		transform var(--semantic-transition-feedback-duration, 100ms) ease;
 }
 
 .coord-avatar-btn:hover {
-	background: var(--semantic-color-background-fill-ghost-neutral-hover);
-	border-color: var(--semantic-color-border-primary);
+	background: var(--coord-btn-tonal-hover);
 }
 
 .coord-avatar-btn:active {
-	background: var(--semantic-color-background-fill-ghost-neutral-active);
+	transform: scale(0.98);
 }
 
 .coord-avatar-btn.active {
-	background: var(--semantic-color-background-fill-primary);
-	border-color: var(--semantic-color-background-fill-primary);
-	color: var(--semantic-color-text-on-primary-fill);
+	border: none;
+	background: var(--semantic-color-background-fill-inverse, #1b1b18);
+	box-shadow: none;
+	color: var(--semantic-color-text-on-inverse-fill, #ffffff);
+	font-weight: 600;
+}
+
+.coord-avatar-btn.active:hover {
+	opacity: 0.9;
 }
 
 /* Soft tonal segmented switcher (e.g. corner avatar position) */
