@@ -159,3 +159,15 @@
 	border-color: var(--semantic-color-background-fill-primary);
 	color: var(--semantic-color-text-on-primary-fill);
 }
+
+@media (width < 48rem), (pointer: coarse) {
+	.coord-avatar-input {
+		min-block-size: 2.25rem;
+		font-size: 1rem;
+	}
+
+	.coord-avatar-btn,
+	.coord-avatar-tile {
+		min-block-size: 2.25rem;
+	}
+}

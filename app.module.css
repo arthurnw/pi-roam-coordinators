@@ -16,6 +16,12 @@
 	padding: var(--semantic-dimension-space-padding-medium) var(--edge) var(--semantic-dimension-space-padding-small);
 }
 
+.titleActions {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-small);
+}
+
 a.goal {
 	text-decoration: none;
 }
@@ -160,6 +166,27 @@ a.goal:hover {
 	display: none;
 }
 
+.tabs .tabList[data-fade-end]:not([data-fade-start]) {
+	mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 1.5rem), transparent 100%);
+	-webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 1.5rem), transparent 100%);
+}
+
+.tabs .tabList[data-fade-start]:not([data-fade-end]) {
+	mask-image: linear-gradient(to right, transparent 0%, #000 1.5rem, #000 100%);
+	-webkit-mask-image: linear-gradient(to right, transparent 0%, #000 1.5rem, #000 100%);
+}
+
+.tabs .tabList[data-fade-start][data-fade-end] {
+	mask-image: linear-gradient(to right, transparent 0%, #000 1.5rem, #000 calc(100% - 1.5rem), transparent 100%);
+	-webkit-mask-image: linear-gradient(
+		to right,
+		transparent 0%,
+		#000 1.5rem,
+		#000 calc(100% - 1.5rem),
+		transparent 100%
+	);
+}
+
 .tabs .tab {
 	--tab-pad-inline: 0.625rem;
 	flex: none;
@@ -214,8 +241,25 @@ a.goal:hover {
 }
 
 @media (width < 48rem), (pointer: coarse) {
+	.tabs {
+		gap: var(--semantic-dimension-space-gap-x-small);
+	}
+
+	.tabs .tabList {
+		gap: var(--semantic-dimension-space-gap-xx-small);
+	}
+
 	.tabs .tab {
-		--tab-pad-inline: 0.75rem;
+		--tab-pad-inline: 0.5rem;
+		min-block-size: 2.25rem;
+	}
+
+	.row {
+		min-block-size: 2.75rem;
+		align-items: center;
+	}
+
+	.fold {
 		min-block-size: 2.25rem;
 	}
 }
@@ -831,6 +875,23 @@ a.goal:hover {
 	.screen {
 		--edge: var(--semantic-dimension-space-padding-medium);
 		--panel-edge: var(--semantic-dimension-space-padding-medium);
+	}
+
+	.titleActions {
+		gap: var(--semantic-dimension-space-gap-xx-small);
+	}
+
+	.headingRow {
+		flex-wrap: wrap;
+	}
+
+	.bulkTop,
+	.bulkMeta {
+		flex-wrap: wrap;
+	}
+
+	.bulkDock {
+		padding-block-end: calc(var(--semantic-dimension-space-padding-medium) + env(safe-area-inset-bottom, 0px));
 	}
 
 	.frame [data-coding-session] {

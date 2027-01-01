@@ -425,7 +425,7 @@ function Title({
 		<div className={styles.title}>
 			<TitleRow
 				actions={
-					<>
+					<div className={styles.titleActions}>
 						<CoordinatorSpend own={own} threads={threads} workspace={workspace} />
 						{bookmarksPart !== undefined && BookmarksIcon !== undefined && onToggleBookmarks !== undefined ? (
 							<IconButton
@@ -449,7 +449,7 @@ function Title({
 						<IconButton aria-label={t("setUp")} data-coordinator-set-up="" hierarchy="tertiary" onClick={setUp}>
 							<SettingsIcon />
 						</IconButton>
-					</>
+					</div>
 				}
 				data={{ "data-coordinator-title": "" }}
 				level={2}

@@ -21,7 +21,7 @@ import {
 	usePageSlot,
 } from "@earendil-works/pi-roam/v1/web";
 import { SessionFrame, StartComposer } from "@earendil-works/pi-roam/v1/web/coding";
-import { type ReactNode, useMemo } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import styles from "./app.module.css";
 import { ContextTab } from "./context.tsx";
 import { FilesTab, useFilesPart } from "./files-tab.tsx";
@@ -161,9 +161,33 @@ export function PanelTabs({
 		lastViewStore.set(workspace, { kind: tab });
 		open({ kind: tab });
 	};
+	const listRef = useRef<HTMLDivElement>(null);
+	const [fade, setFade] = useState<{ readonly start: boolean; readonly end: boolean }>({ start: false, end: false });
+	const syncFade = useCallback(() => {
+		const el = listRef.current;
+		if (!el) return;
+		const start = el.scrollLeft > 2;
+		const end = el.scrollLeft + el.clientWidth < el.scrollWidth - 2;
+		setFade((prev) => (prev.start === start && prev.end === end ? prev : { start, end }));
+	}, []);
+	const tabCount = tabs.length;
+	useEffect(() => {
+		const el = listRef.current;
+		if (!el || tabCount < 0 || waiting < 0) return;
+		syncFade();
+		const ro = new ResizeObserver(syncFade);
+		ro.observe(el);
+		return () => ro.disconnect();
+	}, [syncFade, tabCount, waiting]);
 	return (
 		<div className={styles.tabs}>
-			<Tabs.List className={styles.tabList}>
+			<Tabs.List
+				className={styles.tabList}
+				data-fade-end={fade.end ? "" : undefined}
+				data-fade-start={fade.start ? "" : undefined}
+				onScroll={syncFade}
+				ref={listRef}
+			>
 				{tabs.map((tab) => (
 					<Tabs.Tab
 						className={styles.tab}
